@@ -78,8 +78,13 @@ service cloud.firestore {
           'conveyanceTotal', 'coords', 'ping', 'distanceKm', 'battery', 'signal',
           'checkinDetail', 'zone', 'odometerStart', 'odometerEnd', 'expenseSummary',
           'expenseNote', 'basePay', 'overtimePay', 'allowance', 'reimb', 'netPay',
-          'workingDays', 'pinX', 'pinY', 'routePath', 'gpsEnabled', 'leaveBalance',
-          'tasks', 'updatedAt'
+          'workingDays', 'pinX', 'pinY', 'routePath', 'gpsEnabled',
+          'lat', 'lng', 'gpsAccuracyM', 'isTrackingLive',
+          'geofenceLat', 'geofenceLng', 'geofenceRadiusM', 'geofenceStatus',
+          'faceEnrolled', 'faceEnrolledAt', 'faceDescriptor',
+          'lastFaceMatchScore', 'lastFaceVerifiedAt',
+          'punchStatus', 'punchInTime', 'punchOutTime', 'gpsTrail',
+          'leaveBalance', 'tasks', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
@@ -124,6 +129,23 @@ service cloud.firestore {
         && isOptionalNumber(data, 'pinY')
         && isOptionalString(data, 'routePath', 500)
         && data.gpsEnabled is bool
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('gpsAccuracyM' in data) || (data.gpsAccuracyM is number && data.gpsAccuracyM >= 0 && data.gpsAccuracyM <= 100000))
+        && isOptionalBool(data, 'isTrackingLive')
+        && (!('geofenceLat' in data) || data.geofenceLat == null || (data.geofenceLat is number && data.geofenceLat >= -90 && data.geofenceLat <= 90))
+        && (!('geofenceLng' in data) || data.geofenceLng == null || (data.geofenceLng is number && data.geofenceLng >= -180 && data.geofenceLng <= 180))
+        && (!('geofenceRadiusM' in data) || (data.geofenceRadiusM is number && data.geofenceRadiusM >= 50 && data.geofenceRadiusM <= 10000))
+        && (!('geofenceStatus' in data) || data.geofenceStatus in ['inside', 'outside', 'unset'])
+        && isOptionalBool(data, 'faceEnrolled')
+        && isOptionalString(data, 'faceEnrolledAt', 40)
+        && (!('faceDescriptor' in data) || (data.faceDescriptor is list && data.faceDescriptor.size() <= 64 && (data.faceDescriptor.size() == 0 || data.faceDescriptor[0] is number)))
+        && (!('lastFaceMatchScore' in data) || (data.lastFaceMatchScore is number && data.lastFaceMatchScore >= 0 && data.lastFaceMatchScore <= 100))
+        && isOptionalString(data, 'lastFaceVerifiedAt', 40)
+        && (!('punchStatus' in data) || data.punchStatus in ['not-punched', 'punched-in', 'punched-out'])
+        && isOptionalString(data, 'punchInTime', 40)
+        && isOptionalString(data, 'punchOutTime', 40)
+        && (!('gpsTrail' in data) || (data.gpsTrail is list && data.gpsTrail.size() <= 50 && (data.gpsTrail.size() == 0 || data.gpsTrail[0] is map)))
         && (!('tasks' in data) || (data.tasks is list && data.tasks.size() <= 50 && (data.tasks.size() == 0 || data.tasks[0] is map)))
         && (!('leaveBalance' in data) || (
           data.leaveBalance is map
@@ -320,10 +342,17 @@ service cloud.firestore {
             && incoming().basePay == existing().basePay
             && incoming().get('allowance', 0) == existing().get('allowance', 0)
             && incoming().get('overtimePay', 0) == existing().get('overtimePay', 0)
+            && incoming().get('geofenceLat', null) == existing().get('geofenceLat', null)
+            && incoming().get('geofenceLng', null) == existing().get('geofenceLng', null)
+            && incoming().get('geofenceRadiusM', 300) == existing().get('geofenceRadiusM', 300)
             && incoming().category == existing().category
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'statusLabel', 'badge', 'checkinLine', 'lockLine',
-              'checkinDetail', 'zone', 'ping', 'gpsEnabled',
+              'checkinDetail', 'zone', 'ping', 'coords', 'battery', 'signal',
+              'gpsEnabled', 'lat', 'lng', 'gpsAccuracyM', 'isTrackingLive',
+              'geofenceStatus', 'faceEnrolled', 'faceEnrolledAt', 'faceDescriptor',
+              'lastFaceMatchScore', 'lastFaceVerifiedAt',
+              'punchStatus', 'punchInTime', 'punchOutTime', 'gpsTrail',
               'odometerStart', 'odometerEnd', 'distanceKm',
               'conveyanceTotal', 'reimb', 'netPay',
               'expenseSummary', 'expenseNote', 'tasks', 'updatedAt'

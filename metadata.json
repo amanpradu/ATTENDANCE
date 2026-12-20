@@ -1,6 +1,6 @@
 {
   "name": "Dreamz Services — Operations Command",
   "description": "Field operations, live GPS tracking, attendance, conveyance, expense approvals, shipment booking, and payroll command dashboard.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera", "geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

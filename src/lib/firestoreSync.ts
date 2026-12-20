@@ -17,6 +17,7 @@ import type {
   ExpenseClaim,
   FieldTask,
   GpsAlert,
+  GpsTrackPoint,
   LeaveRequest,
   PastAttendanceRequest,
   PayrollRun,
@@ -70,6 +71,33 @@ function sanitizeTasks(tasks: FieldTask[] | undefined): Record<string, unknown>[
   );
 }
 
+function sanitizeFaceDescriptor(desc: number[] | undefined): number[] | undefined {
+  if (!Array.isArray(desc)) return undefined;
+  return desc
+    .slice(0, 64)
+    .map((n) => (Number.isFinite(n) ? Number(Number(n).toFixed(4)) : 0));
+}
+
+function sanitizeGpsTrail(trail: GpsTrackPoint[] | undefined): Record<string, unknown>[] | undefined {
+  if (!Array.isArray(trail)) return undefined;
+  return trail.slice(-50).map((pt) =>
+    stripUndefined({
+      lat: Number.isFinite(pt.lat) ? Number(pt.lat.toFixed(6)) : 0,
+      lng: Number.isFinite(pt.lng) ? Number(pt.lng.toFixed(6)) : 0,
+      timestamp: truncate(pt.timestamp, 40),
+      accuracyM:
+        pt.accuracyM !== undefined && Number.isFinite(pt.accuracyM)
+          ? Math.max(0, Math.round(pt.accuracyM))
+          : undefined,
+      speedKmh:
+        pt.speedKmh !== undefined && Number.isFinite(pt.speedKmh)
+          ? Number(Math.max(0, pt.speedKmh).toFixed(1))
+          : undefined,
+      label: pt.label !== undefined ? truncate(pt.label, 80) : undefined,
+    })
+  );
+}
+
 function sanitizeEmployee(emp: Employee): Record<string, unknown> {
   return stripUndefined({
     id: truncate(emp.id, 128),
@@ -115,6 +143,43 @@ function sanitizeEmployee(emp: Employee): Record<string, unknown> {
     pinY: Number.isFinite(emp.pinY) ? Number(emp.pinY) : 50,
     routePath: truncate(emp.routePath, 500),
     gpsEnabled: Boolean(emp.gpsEnabled),
+    lat: typeof emp.lat === 'number' && Number.isFinite(emp.lat) ? Number(emp.lat.toFixed(6)) : undefined,
+    lng: typeof emp.lng === 'number' && Number.isFinite(emp.lng) ? Number(emp.lng.toFixed(6)) : undefined,
+    gpsAccuracyM:
+      typeof emp.gpsAccuracyM === 'number' && Number.isFinite(emp.gpsAccuracyM)
+        ? Math.max(0, Math.round(emp.gpsAccuracyM))
+        : undefined,
+    isTrackingLive: emp.isTrackingLive !== undefined ? Boolean(emp.isTrackingLive) : undefined,
+    geofenceLat:
+      emp.geofenceLat === null
+        ? null
+        : typeof emp.geofenceLat === 'number' && Number.isFinite(emp.geofenceLat)
+          ? Number(emp.geofenceLat.toFixed(6))
+          : undefined,
+    geofenceLng:
+      emp.geofenceLng === null
+        ? null
+        : typeof emp.geofenceLng === 'number' && Number.isFinite(emp.geofenceLng)
+          ? Number(emp.geofenceLng.toFixed(6))
+          : undefined,
+    geofenceRadiusM:
+      typeof emp.geofenceRadiusM === 'number' && Number.isFinite(emp.geofenceRadiusM)
+        ? Math.max(50, Math.min(10000, Math.round(emp.geofenceRadiusM)))
+        : undefined,
+    geofenceStatus: emp.geofenceStatus,
+    faceEnrolled: emp.faceEnrolled !== undefined ? Boolean(emp.faceEnrolled) : undefined,
+    faceEnrolledAt: emp.faceEnrolledAt !== undefined ? truncate(emp.faceEnrolledAt, 40) : undefined,
+    faceDescriptor: sanitizeFaceDescriptor(emp.faceDescriptor),
+    lastFaceMatchScore:
+      typeof emp.lastFaceMatchScore === 'number' && Number.isFinite(emp.lastFaceMatchScore)
+        ? Math.max(0, Math.min(100, Math.round(emp.lastFaceMatchScore)))
+        : undefined,
+    lastFaceVerifiedAt:
+      emp.lastFaceVerifiedAt !== undefined ? truncate(emp.lastFaceVerifiedAt, 40) : undefined,
+    punchStatus: emp.punchStatus,
+    punchInTime: emp.punchInTime !== undefined ? truncate(emp.punchInTime, 40) : undefined,
+    punchOutTime: emp.punchOutTime !== undefined ? truncate(emp.punchOutTime, 40) : undefined,
+    gpsTrail: sanitizeGpsTrail(emp.gpsTrail),
     leaveBalance: {
       sick: Math.max(0, Number(emp.leaveBalance?.sick ?? 0)),
       casual: Math.max(0, Number(emp.leaveBalance?.casual ?? 0)),
@@ -190,7 +255,27 @@ export async function updateEmployeeFields(
       | 'checkinDetail'
       | 'zone'
       | 'ping'
+      | 'coords'
+      | 'battery'
+      | 'signal'
       | 'gpsEnabled'
+      | 'lat'
+      | 'lng'
+      | 'gpsAccuracyM'
+      | 'isTrackingLive'
+      | 'geofenceLat'
+      | 'geofenceLng'
+      | 'geofenceRadiusM'
+      | 'geofenceStatus'
+      | 'faceEnrolled'
+      | 'faceEnrolledAt'
+      | 'faceDescriptor'
+      | 'lastFaceMatchScore'
+      | 'lastFaceVerifiedAt'
+      | 'punchStatus'
+      | 'punchInTime'
+      | 'punchOutTime'
+      | 'gpsTrail'
       | 'odometerStart'
       | 'odometerEnd'
       | 'distanceKm'
@@ -224,6 +309,10 @@ export async function updateEmployeeFields(
     if (val === undefined) continue;
     if (key === 'tasks') {
       payload.tasks = sanitizeTasks(val as FieldTask[]);
+    } else if (key === 'faceDescriptor') {
+      payload.faceDescriptor = sanitizeFaceDescriptor(val as number[]);
+    } else if (key === 'gpsTrail') {
+      payload.gpsTrail = sanitizeGpsTrail(val as GpsTrackPoint[]);
     } else if (key === 'email') {
       payload.email = normalizeEmail(val as string);
     } else if (key === 'address') {
@@ -232,6 +321,17 @@ export async function updateEmployeeFields(
       payload.pinCode = truncate(val as string, 12);
     } else if (key === 'city' || key === 'territory') {
       payload[key] = truncate(val as string, 80);
+    } else if (key === 'coords') {
+      payload.coords = truncate(val as string, 120);
+    } else if (key === 'battery' || key === 'signal') {
+      payload[key] = truncate(val as string, 24);
+    } else if (
+      key === 'faceEnrolledAt' ||
+      key === 'lastFaceVerifiedAt' ||
+      key === 'punchInTime' ||
+      key === 'punchOutTime'
+    ) {
+      payload[key] = truncate(val as string, 40);
     } else {
       payload[key] = val;
     }

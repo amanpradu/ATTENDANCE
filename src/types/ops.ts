@@ -37,6 +37,15 @@ export interface FieldTask {
   attachment?: string;
 }
 
+export interface GpsTrackPoint {
+  lat: number;
+  lng: number;
+  timestamp: string;
+  accuracyM?: number;
+  speedKmh?: number;
+  label?: string;
+}
+
 export interface Employee {
   id: string;
   email?: string;
@@ -81,6 +90,23 @@ export interface Employee {
   pinY: number;
   routePath: string;
   gpsEnabled: boolean;
+  lat?: number;
+  lng?: number;
+  gpsAccuracyM?: number;
+  isTrackingLive?: boolean;
+  geofenceLat?: number | null;
+  geofenceLng?: number | null;
+  geofenceRadiusM?: number;
+  geofenceStatus?: 'inside' | 'outside' | 'unset';
+  faceEnrolled?: boolean;
+  faceEnrolledAt?: string;
+  faceDescriptor?: number[];
+  lastFaceMatchScore?: number;
+  lastFaceVerifiedAt?: string;
+  punchStatus?: 'not-punched' | 'punched-in' | 'punched-out';
+  punchInTime?: string;
+  punchOutTime?: string;
+  gpsTrail?: GpsTrackPoint[];
   leaveBalance: {
     sick: number;
     casual: number;

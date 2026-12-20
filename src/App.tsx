@@ -15,7 +15,7 @@ import {
 import { AddEmployeeModal, type NotifyOptions } from './components/AddEmployeeModal';
 import { AssignTaskModal } from './components/AssignTaskModal';
 import { AttendanceView } from './components/AttendanceView';
-import { CheckInView } from './components/CheckInView';
+import { CheckInView, type CheckInSubmissionPayload } from './components/CheckInView';
 import { EmployeePortal } from './components/EmployeePortal';
 import { EmployeesView } from './components/EmployeesView';
 import { ExpensesView } from './components/ExpensesView';
@@ -54,6 +54,7 @@ import type {
   Employee,
   EmployeeCategory,
   ExpenseClaim,
+  GpsTrackPoint,
   LeaveRequest,
   NavSection,
   OnboardingNotifications,
@@ -66,6 +67,7 @@ import type {
   TaskType,
 } from './types/ops';
 import { downloadCsv, formatCurrency } from './utils/format';
+import { formatCoords, haversineKm, isInsideGeofence } from './utils/geo';
 
 const LEGACY_STORAGE_KEY = 'dreamz-ops-command-v1';
 const STORAGE_KEY = 'dreamz-ops-command-fresh-v2';
@@ -1140,14 +1142,212 @@ export default function App() {
     }
   };
 
-  const handleSubmitCheckIn = (payload: {
-    empId: string;
-    startKm: number | null;
-    endKm: number | null;
-    time: string;
-    photoName?: string;
-    faceVerified: boolean;
-  }) => {
+  const handleEnrollFace = (empId: string, descriptor: number[]) => {
+    const emp = state.employees.find((e) => e.id === empId);
+    const nowLabel = new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const patch: Partial<Employee> = {
+      faceEnrolled: true,
+      faceEnrolledAt: nowLabel,
+      faceDescriptor: descriptor,
+      badge: 'Face Enrolled',
+      lockLine: `Face Biometric Enrolled (${nowLabel})`,
+    };
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((item) =>
+        item.id === empId ? { ...item, ...patch } : item
+      ),
+    }));
+    if (cloudSyncActive) {
+      runCloudWrite(
+        updateEmployeeFields(empId, patch),
+        'Face template saved locally, but could not sync to cloud.'
+      );
+    }
+    if (emp) {
+      showToast(`Face biometric enrolled for ${emp.name}.`);
+    }
+  };
+
+  const handleSetTrackingLive = (empId: string, active: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((item) =>
+        item.id === empId
+          ? {
+              ...item,
+              isTrackingLive: active,
+              ping: active ? 'Live GPS active' : item.ping,
+            }
+          : item
+      ),
+    }));
+    if (cloudSyncActive) {
+      runCloudWrite(
+        updateEmployeeFields(empId, {
+          isTrackingLive: active,
+          ping: active ? 'Live GPS active' : 'Tracking paused',
+        }),
+        'Tracking status updated locally, but could not sync to cloud.'
+      );
+    }
+  };
+
+  const handleRecordGpsPoint = (
+    empId: string,
+    point: GpsTrackPoint,
+    battery?: string,
+    signal?: string
+  ) => {
+    const targetEmp = state.employees.find((e) => e.id === empId);
+    if (!targetEmp) return;
+
+    const existingTrail = targetEmp.gpsTrail ?? [];
+    const lastPt = existingTrail[existingTrail.length - 1];
+    const deltaKm = lastPt
+      ? haversineKm(lastPt.lat, lastPt.lng, point.lat, point.lng)
+      : 0;
+    // Ignore unrealistic GPS teleports (> 30 km in a single ping) and tiny jitter (< 0.015 km)
+    const validDeltaKm = deltaKm >= 0.015 && deltaKm <= 30 ? deltaKm : 0;
+
+    let geofenceStatus: Employee['geofenceStatus'] = targetEmp.geofenceStatus ?? 'unset';
+    let zoneLine = `${targetEmp.city || targetEmp.territory} · Live GPS`;
+    let nextStatus = targetEmp.status;
+    let nextStatusLabel = targetEmp.statusLabel;
+
+    if (
+      typeof targetEmp.geofenceLat === 'number' &&
+      typeof targetEmp.geofenceLng === 'number' &&
+      Number.isFinite(targetEmp.geofenceLat) &&
+      Number.isFinite(targetEmp.geofenceLng)
+    ) {
+      const radiusM = targetEmp.geofenceRadiusM || 300;
+      const check = isInsideGeofence(
+        point.lat,
+        point.lng,
+        targetEmp.geofenceLat,
+        targetEmp.geofenceLng,
+        radiusM
+      );
+      geofenceStatus = check.inside ? 'inside' : 'outside';
+      zoneLine = check.inside
+        ? `Inside Geofence (${check.distanceM}m from center)`
+        : `Outside Geofence (${check.distanceM}m > ${radiusM}m limit)`;
+      if (!check.inside) {
+        nextStatus = 'geo-mismatch';
+        nextStatusLabel = 'Geo-Alert';
+      } else if (targetEmp.status === 'geo-mismatch' && targetEmp.gpsEnabled) {
+        nextStatus = 'on-duty';
+        nextStatusLabel = 'On Duty';
+      }
+    }
+
+    const trailPoint: GpsTrackPoint = {
+      ...point,
+      label:
+        geofenceStatus === 'outside'
+          ? `${point.label || 'GPS Ping'} (Outside Zone)`
+          : point.label || 'GPS Ping',
+    };
+    const nextTrail = [...existingTrail, trailPoint].slice(-50);
+    const nextDistanceKm = Number((targetEmp.distanceKm + validDeltaKm).toFixed(2));
+    const gpsConveyanceAdd =
+      targetEmp.category !== 'Office / Hub Staff' && validDeltaKm > 0
+        ? Number((validDeltaKm * targetEmp.rate).toFixed(2))
+        : 0;
+    const nextConveyance = Number((targetEmp.conveyanceTotal + gpsConveyanceAdd).toFixed(2));
+    const nextReimb = Number((targetEmp.reimb + gpsConveyanceAdd).toFixed(2));
+    const nextNet = Number(
+      (targetEmp.basePay + targetEmp.overtimePay + targetEmp.allowance + nextReimb).toFixed(2)
+    );
+
+    const patch: Partial<Employee> = {
+      lat: point.lat,
+      lng: point.lng,
+      gpsAccuracyM: point.accuracyM,
+      coords: formatCoords(point.lat, point.lng),
+      ping: `Live · ${point.timestamp}`,
+      battery: battery || targetEmp.battery,
+      signal: signal || targetEmp.signal,
+      geofenceStatus,
+      zone: zoneLine,
+      status: nextStatus,
+      statusLabel: nextStatusLabel,
+      distanceKm: nextDistanceKm,
+      conveyanceTotal: nextConveyance,
+      reimb: nextReimb,
+      netPay: nextNet,
+      gpsTrail: nextTrail,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((item) =>
+        item.id === empId ? { ...item, ...patch } : item
+      ),
+    }));
+
+    if (cloudSyncActive) {
+      runCloudWrite(
+        updateEmployeeFields(empId, patch),
+        'Live GPS point saved locally, but could not sync to cloud.'
+      );
+    }
+  };
+
+  const handleSaveGeofence = (
+    empId: string,
+    lat: number | null,
+    lng: number | null,
+    radiusM: number
+  ) => {
+    const targetEmp = state.employees.find((e) => e.id === empId);
+    if (!targetEmp) return;
+
+    let geofenceStatus: Employee['geofenceStatus'] = 'unset';
+    let zone = `${targetEmp.city || targetEmp.territory}`;
+    if (lat !== null && lng !== null && typeof targetEmp.lat === 'number' && typeof targetEmp.lng === 'number') {
+      const check = isInsideGeofence(targetEmp.lat, targetEmp.lng, lat, lng, radiusM);
+      geofenceStatus = check.inside ? 'inside' : 'outside';
+      zone = check.inside
+        ? `Inside Geofence (${check.distanceM}m from center)`
+        : `Outside Geofence (${check.distanceM}m > ${radiusM}m limit)`;
+    }
+
+    const patch: Partial<Employee> = {
+      geofenceLat: lat,
+      geofenceLng: lng,
+      geofenceRadiusM: radiusM,
+      geofenceStatus,
+      zone,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((item) =>
+        item.id === empId ? { ...item, ...patch } : item
+      ),
+    }));
+
+    if (cloudSyncActive && cloudRole === 'admin') {
+      runCloudWrite(
+        updateEmployeeFields(empId, patch),
+        'Geofence saved locally, but could not sync to cloud.'
+      );
+    }
+
+    showToast(
+      lat === null || lng === null
+        ? `Cleared geofence for ${targetEmp.name}.`
+        : `Saved ${radiusM}m geofence for ${targetEmp.name} (${formatCoords(lat, lng)}).`
+    );
+  };
+
+  const handleSubmitCheckIn = (payload: CheckInSubmissionPayload) => {
     const targetEmp = state.employees.find((e) => e.id === payload.empId);
     const computedPatch = targetEmp
       ? (() => {
@@ -1161,22 +1361,97 @@ export default function App() {
           const nextNet = Number(
             (targetEmp.basePay + targetEmp.overtimePay + targetEmp.allowance + nextReimb).toFixed(2)
           );
-          const isLate = payload.time > '09:10';
+          const isPunchOut = payload.action === 'punch-out';
+          const isLate = !isPunchOut && payload.time > '09:10';
+          const scoreLabel =
+            typeof payload.faceMatchScore === 'number'
+              ? `Face ${payload.faceMatchScore}% OK`
+              : payload.faceVerified
+                ? 'Face Verified'
+                : 'GPS Verified';
+
+          let geofenceStatus = targetEmp.geofenceStatus ?? 'unset';
+          let zoneLine = `${scoreLabel} · ${targetEmp.city || targetEmp.territory}`;
+          let status: Employee['status'] = isLate ? 'late' : 'on-duty';
+          let statusLabel = isPunchOut ? 'Punched Out' : isLate ? 'Late Check-In' : 'On Duty';
+
+          if (
+            typeof payload.lat === 'number' &&
+            typeof payload.lng === 'number' &&
+            typeof targetEmp.geofenceLat === 'number' &&
+            typeof targetEmp.geofenceLng === 'number'
+          ) {
+            const radiusM = targetEmp.geofenceRadiusM || 300;
+            const check = isInsideGeofence(
+              payload.lat,
+              payload.lng,
+              targetEmp.geofenceLat,
+              targetEmp.geofenceLng,
+              radiusM
+            );
+            geofenceStatus = check.inside ? 'inside' : 'outside';
+            if (!check.inside) {
+              status = 'geo-mismatch';
+              statusLabel = 'Geo-Alert';
+              zoneLine = `Outside Geofence (${check.distanceM}m > ${radiusM}m)`;
+            } else {
+              zoneLine = `${scoreLabel} · Inside Geofence (${check.distanceM}m)`;
+            }
+          }
+
+          const existingTrail = targetEmp.gpsTrail ?? [];
+          const nextTrail: GpsTrackPoint[] =
+            typeof payload.lat === 'number' && typeof payload.lng === 'number'
+              ? [
+                  ...existingTrail,
+                  {
+                    lat: payload.lat,
+                    lng: payload.lng,
+                    timestamp: payload.time,
+                    accuracyM: payload.accuracyM,
+                    label: isPunchOut
+                      ? `Punch-Out (${scoreLabel})`
+                      : `Punch-In (${scoreLabel})`,
+                  },
+                ].slice(-50)
+              : existingTrail;
+
           return {
-            status: (isLate ? 'late' : 'on-duty') as Employee['status'],
-            statusLabel: isLate ? 'Late Check-In' : 'On Duty',
-            badge: payload.faceVerified ? 'Face + Lock OK' : 'Geo-Verified',
-            checkinLine: `${payload.time} · ${isLate ? 'Late' : 'On Time'}`,
-            checkinDetail: `${payload.time} (Verified)`,
-            lockLine: payload.faceVerified ? 'Face Verified · Locked Zone' : 'GPS Locked Zone',
-            zone: `Face OK · ${targetEmp.territory} Territory`,
-            ping: 'Updated just now',
+            status,
+            statusLabel,
+            badge: scoreLabel,
+            punchStatus: (isPunchOut ? 'punched-out' : 'punched-in') as Employee['punchStatus'],
+            punchInTime: isPunchOut ? targetEmp.punchInTime ?? payload.time : payload.time,
+            punchOutTime: isPunchOut ? payload.time : targetEmp.punchOutTime,
+            isTrackingLive: !isPunchOut,
+            lastFaceMatchScore: payload.faceMatchScore ?? targetEmp.lastFaceMatchScore,
+            lastFaceVerifiedAt: payload.time,
+            checkinLine: isPunchOut
+              ? `Out ${payload.time} · Shift Complete`
+              : `In ${payload.time} · ${isLate ? 'Late' : 'On Time'}`,
+            checkinDetail: isPunchOut
+              ? `Out ${payload.time} (${scoreLabel})`
+              : `In ${payload.time} (${scoreLabel})`,
+            lockLine: `${scoreLabel} · ${geofenceStatus === 'outside' ? 'Outside Geofence' : 'GPS Verified'}`,
+            zone: zoneLine,
+            coords:
+              typeof payload.lat === 'number' && typeof payload.lng === 'number'
+                ? formatCoords(payload.lat, payload.lng)
+                : targetEmp.coords,
+            lat: payload.lat ?? targetEmp.lat,
+            lng: payload.lng ?? targetEmp.lng,
+            gpsAccuracyM: payload.accuracyM ?? targetEmp.gpsAccuracyM,
+            geofenceStatus,
+            battery: payload.battery ?? targetEmp.battery,
+            signal: payload.signal ?? targetEmp.signal,
+            ping: `Updated at ${payload.time}`,
             odometerStart: payload.startKm,
             odometerEnd: payload.endKm,
-            distanceKm: Number((targetEmp.distanceKm + km).toFixed(1)),
+            distanceKm: Number((targetEmp.distanceKm + km).toFixed(2)),
             conveyanceTotal: nextConveyance,
             reimb: nextReimb,
             netPay: nextNet,
+            gpsTrail: nextTrail,
             expenseSummary:
               payload.startKm !== null && payload.endKm !== null
                 ? `${payload.startKm.toLocaleString()} → ${payload.endKm.toLocaleString()} km`
@@ -1198,11 +1473,15 @@ export default function App() {
     if (cloudSyncActive && computedPatch) {
       runCloudWrite(
         updateEmployeeFields(payload.empId, computedPatch),
-        'Check-in saved locally, but could not sync to cloud.'
+        'Punch saved locally, but could not sync to cloud.'
       );
     }
     const empName = targetEmp?.name ?? payload.empId;
-    showToast(`Verified check-in recorded for ${empName} at ${payload.time}.`);
+    showToast(
+      `${payload.action === 'punch-out' ? 'Face-verified Punch-Out' : 'Face-verified Punch-In'} recorded for ${empName} at ${payload.time}${
+        payload.faceMatchScore ? ` (${payload.faceMatchScore}% match)` : ''
+      }.`
+    );
   };
 
   const handleSubmitPastAttendance = (payload: {
@@ -1343,6 +1622,9 @@ export default function App() {
         expenses={empId ? state.expenses.filter((ex) => ex.empId === empId) : []}
         shipments={empId ? state.shipments.filter((sh) => sh.empId === empId) : []}
         onToggleGps={handleToggleDeviceGps}
+        onEnrollFace={handleEnrollFace}
+        onRecordGpsPoint={handleRecordGpsPoint}
+        onSetTrackingLive={handleSetTrackingLive}
         onSubmitCheckIn={handleSubmitCheckIn}
         onSubmitPastAttendance={handleSubmitPastAttendance}
         onSubmitLeave={handleSubmitLeave}
@@ -1660,6 +1942,9 @@ export default function App() {
               selectedEmpId={effectiveEmpId}
               onSelectEmp={setSelectedEmpId}
               onToggleGps={handleToggleDeviceGps}
+              onEnrollFace={handleEnrollFace}
+              onRecordGpsPoint={handleRecordGpsPoint}
+              onSetTrackingLive={handleSetTrackingLive}
               onSubmitCheckIn={handleSubmitCheckIn}
               onSubmitPastAttendance={handleSubmitPastAttendance}
             />
@@ -1672,6 +1957,7 @@ export default function App() {
               onSelectEmp={setSelectedEmpId}
               onPingGpsPrompt={handlePingGpsEmp}
               onOpenTaskModal={handleOpenTaskModal}
+              onSaveGeofence={handleSaveGeofence}
             />
           )}
 

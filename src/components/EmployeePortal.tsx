@@ -1,35 +1,46 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   CalendarClock,
+  Camera,
   CheckCircle2,
   ClipboardList,
   Cloud,
   CloudOff,
+  Crosshair,
   Download,
   IndianRupee,
   LayoutDashboard,
+  Lock,
+  LogIn,
   LogOut,
   MapPin,
   MapPinOff,
   Menu,
   Paperclip,
+  Radio,
   ReceiptIndianRupee,
   ScanFace,
+  ShieldAlert,
   ShieldCheck,
   Truck,
   X,
 } from 'lucide-react';
 import { BRAND_LOGO_URL } from '../data/seed';
+import { useLiveGpsTracker } from '../hooks/useLiveGpsTracker';
 import type {
   Employee,
   ExpenseClaim,
+  GpsTrackPoint,
   LeaveRequest,
   PastAttendanceRequest,
   Shipment,
   TaskStatus,
 } from '../types/ops';
+import { getLocalFaceThumb } from '../utils/faceRecognition';
 import { downloadCsv, formatCurrency } from '../utils/format';
+import type { CheckInSubmissionPayload } from './CheckInView';
+import { FaceVerificationModal } from './FaceVerificationModal';
 import { TerritoryMap } from './TerritoryMap';
 
 export type EmployeeNavSection =
@@ -49,14 +60,15 @@ interface EmployeePortalProps {
   expenses: ExpenseClaim[];
   shipments: Shipment[];
   onToggleGps: (empId: string, enabled: boolean) => void;
-  onSubmitCheckIn: (payload: {
-    empId: string;
-    startKm: number | null;
-    endKm: number | null;
-    time: string;
-    photoName?: string;
-    faceVerified: boolean;
-  }) => void;
+  onEnrollFace: (empId: string, descriptor: number[]) => void;
+  onRecordGpsPoint: (
+    empId: string,
+    point: GpsTrackPoint,
+    battery?: string,
+    signal?: string
+  ) => void;
+  onSetTrackingLive: (empId: string, active: boolean) => void;
+  onSubmitCheckIn: (payload: CheckInSubmissionPayload) => void;
   onSubmitPastAttendance: (payload: {
     empId: string;
     date: string;
@@ -159,6 +171,9 @@ export function EmployeePortal({
   expenses,
   shipments,
   onToggleGps,
+  onEnrollFace,
+  onRecordGpsPoint,
+  onSetTrackingLive,
   onSubmitCheckIn,
   onSubmitPastAttendance,
   onSubmitLeave,
@@ -175,12 +190,36 @@ export function EmployeePortal({
   const [logoFailed, setLogoFailed] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Check-in form state
+  // Check-in, Face Verification & Live GPS state
   const [checkInTime, setCheckInTime] = useState(() => new Date().toTimeString().slice(0, 5));
-  const [faceVerified, setFaceVerified] = useState(true);
+  const [verifiedScore, setVerifiedScore] = useState<number | null>(null);
+  const [faceModalMode, setFaceModalMode] = useState<'enroll' | 'verify' | null>(null);
+  const [punchAction, setPunchAction] = useState<'punch-in' | 'punch-out'>(
+    employee?.punchStatus === 'punched-in' ? 'punch-out' : 'punch-in'
+  );
   const [startKm, setStartKm] = useState(employee?.odometerStart != null ? String(employee.odometerStart) : '');
   const [endKm, setEndKm] = useState(employee?.odometerEnd != null ? String(employee.odometerEnd) : '');
   const [odometerPhoto, setOdometerPhoto] = useState<string | undefined>(undefined);
+
+  const {
+    isTracking,
+    capturing,
+    gpsError,
+    lastFix,
+    captureSingleLocation,
+    startTracking,
+    stopTracking,
+  } = useLiveGpsTracker({
+    empId: employee?.id,
+    gpsEnabled: Boolean(employee?.gpsEnabled),
+    onRecordPoint: onRecordGpsPoint,
+    onSetTrackingLive,
+  });
+
+  useEffect(() => {
+    if (!employee) return;
+    setPunchAction(employee.punchStatus === 'punched-in' ? 'punch-out' : 'punch-in');
+  }, [employee?.id, employee?.punchStatus]);
 
   // Past-day attendance form
   const [pastDate, setPastDate] = useState('2026-12-19');
@@ -283,22 +322,54 @@ export function EmployeePortal({
     setMobileOpen(false);
   };
 
-  const handleCheckInSubmit = (e: FormEvent) => {
+  const handleCheckInSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!employee.gpsEnabled) {
       setToastMsg('Check-In is locked while Device GPS is turned off. Please enable GPS first.');
       return;
     }
+    if (verifiedScore === null) {
+      setToastMsg('Complete live Face Verification before submitting your punch.');
+      return;
+    }
+
+    let fix = lastFix
+      ? { ...lastFix, battery: undefined as string | undefined, signal: undefined as string | undefined }
+      : null;
+    if (!fix) {
+      const captured = await captureSingleLocation(
+        punchAction === 'punch-in' ? 'Punch-In GPS' : 'Punch-Out GPS'
+      );
+      if (captured) {
+        fix = captured;
+      }
+    }
+
     onSubmitCheckIn({
       empId: employee.id,
+      action: punchAction,
       startKm: isOfficeStaff ? null : parsedStart !== null && Number.isFinite(parsedStart) ? parsedStart : null,
       endKm: isOfficeStaff ? null : parsedEnd !== null && Number.isFinite(parsedEnd) ? parsedEnd : null,
       time: checkInTime,
       photoName: odometerPhoto,
-      faceVerified,
+      faceVerified: true,
+      faceMatchScore: verifiedScore,
+      lat: fix?.lat ?? employee.lat,
+      lng: fix?.lng ?? employee.lng,
+      accuracyM: fix?.accuracyM ?? employee.gpsAccuracyM,
+      battery: fix?.battery,
+      signal: fix?.signal,
     });
+    if (punchAction === 'punch-in' && !isTracking) {
+      startTracking();
+    } else if (punchAction === 'punch-out' && isTracking) {
+      stopTracking();
+    }
+    setVerifiedScore(null);
     setOdometerPhoto(undefined);
-    setToastMsg(`Verified check-in recorded at ${checkInTime}.`);
+    setToastMsg(
+      `${punchAction === 'punch-in' ? 'Face-verified Punch-In' : 'Face-verified Punch-Out'} recorded at ${checkInTime} (${verifiedScore}% match).`
+    );
   };
 
   const handlePastAttSubmit = (e: FormEvent) => {
@@ -795,12 +866,12 @@ export function EmployeePortal({
           {activeSection === 'checkin' && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
               <form
-                onSubmit={handleCheckInSubmit}
+                onSubmit={(e) => void handleCheckInSubmit(e)}
                 className="xl:col-span-7 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-4"
               >
                 <div className="border-b border-light-outline-variant pb-3">
                   <h2 className="font-headline text-headline-md text-light-on-surface">
-                    Today’s Check-In &amp; Odometer
+                    Face-Verified Punch &amp; Live GPS Tracking
                   </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant">
                     {isOfficeStaff
@@ -809,32 +880,160 @@ export function EmployeePortal({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-light-on-surface">
-                      Check-In Time (24h)
-                    </span>
-                    <input
-                      type="time"
-                      required
-                      value={checkInTime}
-                      onChange={(e) => setCheckInTime(e.target.value)}
-                      className="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="flex items-center gap-2.5 p-3 rounded-sm border border-light-outline-variant bg-light-surface-container-low cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={faceVerified}
-                      onChange={(e) => setFaceVerified(e.target.checked)}
-                      className="accent-light-primary w-4 h-4"
-                    />
-                    <span className="font-label text-label-md text-light-on-surface">
-                      Biometric Face Verified
-                    </span>
-                  </label>
+                {/* Live GPS Controls */}
+                <div className="p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                      <span className="font-mono text-mono-sm text-light-on-surface tabular-nums">
+                        {employee.gpsEnabled ? employee.coords : 'Device GPS Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isTracking && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
+                          <Radio className="w-3 h-3" aria-hidden="true" />
+                          <span>Live Tracking On</span>
+                        </span>
+                      )}
+                      {employee.geofenceStatus === 'outside' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm">
+                          <ShieldAlert className="w-3 h-3" aria-hidden="true" />
+                          <span>Outside Zone</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!employee.gpsEnabled || capturing}
+                      onClick={() => void captureSingleLocation('Employee GPS Ping')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container disabled:opacity-50"
+                    >
+                      <Crosshair className="w-3.5 h-3.5 text-light-secondary" aria-hidden="true" />
+                      <span>{capturing ? 'Locating...' : 'Capture Live GPS'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!employee.gpsEnabled}
+                      onClick={isTracking ? stopTracking : startTracking}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm font-label text-label-sm disabled:opacity-50 ${
+                        isTracking
+                          ? 'bg-light-error text-light-on-primary'
+                          : 'bg-light-primary text-light-on-primary'
+                      }`}
+                    >
+                      <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{isTracking ? 'Stop Live Tracking' : 'Start Live Tracking'}</span>
+                    </button>
+                  </div>
+                  {gpsError && (
+                    <p className="font-body text-body-md text-light-error">{gpsError}</p>
+                  )}
                 </div>
+
+                {/* Real Camera Face Verification Panel */}
+                <div className="p-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {getLocalFaceThumb(employee.id) ? (
+                      <img
+                        src={getLocalFaceThumb(employee.id) ?? ''}
+                        alt={employee.name}
+                        className={`w-11 h-11 rounded-sm object-cover border-2 shrink-0 ${
+                          verifiedScore !== null ? 'border-success' : 'border-light-outline-variant'
+                        }`}
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-sm bg-light-surface-container flex items-center justify-center border border-light-outline-variant shrink-0">
+                        <Camera className="w-5 h-5 text-light-on-surface-variant" aria-hidden="true" />
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-title text-title-md text-light-on-surface flex flex-wrap items-center gap-2">
+                        <span>Face Biometric Check</span>
+                        {verifiedScore !== null && (
+                          <span className="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-mono text-mono-sm">
+                            Verified · {verifiedScore}%
+                          </span>
+                        )}
+                      </p>
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {!employee.faceEnrolled
+                          ? 'Enroll your face with the front camera first.'
+                          : verifiedScore !== null
+                            ? 'Liveness & face match confirmed. Ready to punch.'
+                            : 'Verify your live face to unlock Punch-In / Punch-Out.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {employee.faceEnrolled && (
+                      <button
+                        type="button"
+                        disabled={!employee.gpsEnabled}
+                        onClick={() => setFaceModalMode('verify')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm hover:opacity-90 disabled:opacity-50"
+                      >
+                        <ScanFace className="w-4 h-4" aria-hidden="true" />
+                        <span>{verifiedScore !== null ? 'Re-Verify' : 'Verify Face'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setFaceModalMode('enroll')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border font-label text-label-sm ${
+                        employee.faceEnrolled
+                          ? 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+                          : 'bg-light-primary text-light-on-primary border-light-primary'
+                      }`}
+                    >
+                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{employee.faceEnrolled ? 'Re-Enroll' : 'Enroll Face'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Punch-In / Punch-Out Selector */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPunchAction('punch-in')}
+                    className={`px-3 py-2 rounded-sm border font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
+                      punchAction === 'punch-in'
+                        ? 'bg-light-primary-container border-light-primary text-light-on-primary-container'
+                        : 'bg-light-surface border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    <span>Punch In</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPunchAction('punch-out')}
+                    className={`px-3 py-2 rounded-sm border font-label text-label-md inline-flex items-center justify-center gap-1.5 ${
+                      punchAction === 'punch-out'
+                        ? 'bg-light-secondary-container border-light-secondary text-light-on-secondary-container'
+                        : 'bg-light-surface border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <span>Punch Out</span>
+                  </button>
+                </div>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-light-on-surface">
+                    {punchAction === 'punch-in' ? 'Punch-In Time (24h)' : 'Punch-Out Time (24h)'}
+                  </span>
+                  <input
+                    type="time"
+                    required
+                    value={checkInTime}
+                    onChange={(e) => setCheckInTime(e.target.value)}
+                    className="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  />
+                </label>
 
                 {!isOfficeStaff && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -895,13 +1094,28 @@ export function EmployeePortal({
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={!employee.gpsEnabled}
-                  className="self-start px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 disabled:opacity-50"
-                >
-                  {employee.gpsEnabled ? 'Submit Check-In' : 'GPS Required to Check In'}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {!employee.gpsEnabled ? (
+                    <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-error">
+                      <Lock className="w-4 h-4" aria-hidden="true" />
+                      <span>GPS Required to Punch</span>
+                    </span>
+                  ) : verifiedScore === null ? (
+                    <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-warning">
+                      <ScanFace className="w-4 h-4" aria-hidden="true" />
+                      <span>Verify live face to unlock punch</span>
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="submit"
+                    disabled={!employee.gpsEnabled || verifiedScore === null}
+                    className="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    {punchAction === 'punch-in' ? 'Submit Face-Verified Punch In' : 'Submit Face-Verified Punch Out'}
+                  </button>
+                </div>
               </form>
 
               <form
@@ -1404,6 +1618,23 @@ export function EmployeePortal({
           )}
         </main>
       </div>
+
+      <FaceVerificationModal
+        open={faceModalMode !== null}
+        mode={faceModalMode ?? 'verify'}
+        employeeId={employee.id}
+        employeeName={employee.name}
+        enrolledDescriptor={employee.faceDescriptor}
+        onClose={() => setFaceModalMode(null)}
+        onEnrolled={(descriptor) => {
+          onEnrollFace(employee.id, descriptor);
+          setToastMsg('Face biometric enrolled successfully. You can now verify your live face to punch in.');
+        }}
+        onVerified={(score) => {
+          setVerifiedScore(score);
+          setToastMsg(`Live face verified (${score}% match).`);
+        }}
+      />
     </div>
   );
 }

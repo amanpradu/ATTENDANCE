@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Employee } from '../types/ops';
 import { getInitials } from '../utils/format';
+import { getCityDefaultCoords } from '../utils/geo';
 
 export interface NotifyOptions {
   sendEmail: boolean;
@@ -85,9 +86,11 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
     }
 
     const pin = PIN_POSITIONS[Math.floor(Math.random() * PIN_POSITIONS.length)];
+    const empId = `emp-${Date.now()}`;
+    const cityCoords = getCityDefaultCoords(trimmedCity, empId);
 
     const newEmployee: Employee = {
-      id: `emp-${Date.now()}`,
+      id: empId,
       email: trimmedEmail,
       phone: trimmedPhone,
       address: trimmedAddress,
@@ -104,11 +107,11 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
       category: 'Field Staff',
       conveyance: 'Petrol Two-Wheeler',
       rate: 0,
-      badge: 'Geo-Verified',
-      checkinLine: 'Not checked in',
-      lockLine: 'Pending first check-in',
+      badge: 'Face Pending',
+      checkinLine: 'Not punched in',
+      lockLine: 'Face enrollment pending',
       conveyanceTotal: 0,
-      coords: 'Awaiting first GPS ping',
+      coords: 'Awaiting first live GPS ping',
       ping: 'Just added',
       distanceKm: 0,
       battery: '—',
@@ -129,6 +132,16 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
       pinY: pin.y,
       routePath: pin.route,
       gpsEnabled: true,
+      lat: cityCoords.lat,
+      lng: cityCoords.lng,
+      isTrackingLive: false,
+      geofenceLat: null,
+      geofenceLng: null,
+      geofenceRadiusM: 300,
+      geofenceStatus: 'unset',
+      faceEnrolled: false,
+      punchStatus: 'not-punched',
+      gpsTrail: [],
       leaveBalance: { sick: 8, casual: 6 },
       tasks: [],
     };
