@@ -365,7 +365,7 @@ export function OverviewView({
                     Your panel is fresh and empty
                   </h3>
                   <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                    Add your first employee with role, territory, petrol/km rate, and monthly pay to activate live GPS, attendance, and payroll.
+                    Add your first employee with contact and address details. You can configure conveyance in Employees and salary in Salary &amp; Payroll.
                   </p>
                 </div>
                 <button

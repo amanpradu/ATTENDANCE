@@ -41,6 +41,9 @@ export interface Employee {
   id: string;
   email?: string;
   phone?: string;
+  address?: string;
+  pinCode?: string;
+  city?: string;
   credentialToken?: string;
   initials: string;
   avatarTone: 'secondary' | 'warning' | 'error' | 'neutral';

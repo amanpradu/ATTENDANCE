@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  extractSessionToken,
   getAdminEmail,
   getRecoveryEmail,
   registerEmployeeCredential,
@@ -32,7 +33,7 @@ app.get('/api/auth/config', (_req, res) => {
 });
 
 app.get('/api/auth/me', (req, res) => {
-  const session = verifySessionToken(req.headers.authorization);
+  const session = verifySessionToken(extractSessionToken(req.headers));
   if (!session) {
     res.status(401).json({ ok: false, error: 'Unauthorized' });
     return;
@@ -51,9 +52,7 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.post('/api/auth/register-employee', async (req, res) => {
-  const authHeader =
-    req.headers.authorization || (req.headers as Record<string, string | undefined>).Authorization;
-  const session = verifySessionToken(authHeader);
+  const session = verifySessionToken(extractSessionToken(req.headers));
   if (!session) {
     res.status(401).json({
       ok: false,
@@ -78,6 +77,8 @@ app.post('/api/auth/register-employee', async (req, res) => {
     phone,
     role,
     territory,
+    city,
+    pinCode,
     portalUrl,
     isPasswordReset,
     sendEmail,
@@ -94,6 +95,8 @@ app.post('/api/auth/register-employee', async (req, res) => {
     phone,
     role,
     territory,
+    city,
+    pinCode,
     portalUrl,
     isPasswordReset: Boolean(isPasswordReset),
     sendEmail,

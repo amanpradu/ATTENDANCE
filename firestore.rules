@@ -71,7 +71,8 @@ service cloud.firestore {
           'rate', 'basePay', 'netPay', 'gpsEnabled', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'email', 'phone', 'credentialToken', 'initials', 'avatarTone',
+          'id', 'email', 'phone', 'address', 'pinCode', 'city',
+          'credentialToken', 'initials', 'avatarTone',
           'name', 'roleShort', 'role', 'territory', 'status', 'statusLabel',
           'category', 'conveyance', 'rate', 'badge', 'checkinLine', 'lockLine',
           'conveyanceTotal', 'coords', 'ping', 'distanceKm', 'battery', 'signal',
@@ -84,6 +85,9 @@ service cloud.firestore {
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && isValidEmail(data.email)
         && isOptionalString(data, 'phone', 32)
+        && isOptionalString(data, 'address', 300)
+        && (!('pinCode' in data) || (data.pinCode is string && data.pinCode.size() <= 12 && (data.pinCode.size() == 0 || data.pinCode.matches('^[0-9]{6}$'))))
+        && isOptionalString(data, 'city', 80)
         && isOptionalString(data, 'credentialToken', 2048)
         && isOptionalString(data, 'initials', 8)
         && (!('avatarTone' in data) || data.avatarTone in ['secondary', 'warning', 'error', 'neutral'])

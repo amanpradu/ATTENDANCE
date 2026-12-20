@@ -4,6 +4,7 @@ import {
   EyeOff,
   IndianRupee,
   KeyRound,
+  MapPin,
   Save,
   Trash2,
   UserCheck,
@@ -85,11 +86,15 @@ export function EmployeesView({
   }, [selectedEmp?.id, selectedEmp?.category, selectedEmp?.conveyance, selectedEmp?.rate, selectedEmp?.email, selectedEmp?.phone]);
 
   const query = searchQuery.trim().toLowerCase();
+  const availableCities = Array.from(
+    new Set(employees.map((e) => (e.city || e.territory || '').trim()).filter(Boolean))
+  );
   const filteredEmployees = employees.filter((emp) => {
-    const matchesTerritory = territoryFilter === 'all' || emp.territory === territoryFilter;
+    const empCity = (emp.city || emp.territory || '').trim();
+    const matchesTerritory = territoryFilter === 'all' || empCity === territoryFilter;
     const matchesQuery =
       !query ||
-      `${emp.name} ${emp.email || ''} ${emp.phone || ''} ${emp.role} ${emp.territory} ${emp.category}`
+      `${emp.name} ${emp.email || ''} ${emp.phone || ''} ${emp.address || ''} ${emp.pinCode || ''} ${empCity} ${emp.role} ${emp.category}`
         .toLowerCase()
         .includes(query);
     return matchesTerritory && matchesQuery;
@@ -203,19 +208,19 @@ export function EmployeesView({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by territory">
-            {['all', 'North', 'South', 'East', 'West', 'Central'].map((t) => (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by city">
+            {['all', ...availableCities].map((cityItem) => (
               <button
-                key={t}
+                key={cityItem}
                 type="button"
-                onClick={() => setTerritoryFilter(t)}
+                onClick={() => setTerritoryFilter(cityItem)}
                 className={`px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors whitespace-nowrap ${
-                  territoryFilter === t
+                  territoryFilter === cityItem
                     ? 'bg-light-primary text-light-on-primary'
                     : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface'
                 }`}
               >
-                {t === 'all' ? `All (${employees.length})` : t}
+                {cityItem === 'all' ? `All (${employees.length})` : cityItem}
               </button>
             ))}
           </div>
@@ -229,7 +234,7 @@ export function EmployeesView({
                 No employees added yet
               </h3>
               <p className="font-body text-body-md text-light-on-surface-variant max-w-sm">
-                Create your first employee account with their login email, temporary password, territory, and INR pay details.
+                Onboard your first employee with their contact and address details. You can configure conveyance here and monthly salary in the Salary &amp; Payroll tab.
               </p>
               <button
                 type="button"
@@ -246,16 +251,16 @@ export function EmployeesView({
                 <thead>
                   <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
                     <th className="py-3 px-3 font-label text-label-md text-light-on-surface-variant">
-                      Employee &amp; Login
+                      Employee &amp; Contact
                     </th>
                     <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant">
-                      Territory
+                      City / PIN
                     </th>
                     <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
-                      Rate (₹/km)
+                      Conveyance
                     </th>
                     <th className="py-3 px-3 font-label text-label-md text-light-on-surface-variant text-right">
-                      Base + Allow.
+                      Salary
                     </th>
                     <th className="py-3 px-3 font-label text-label-md text-light-on-surface-variant">
                       Portal Login
@@ -308,14 +313,23 @@ export function EmployeesView({
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-2.5 font-body text-body-md text-light-on-surface">
-                            {emp.territory}
+                          <td className="py-3 px-2.5">
+                            <span className="font-body text-body-md text-light-on-surface block">
+                              {emp.city || emp.territory}
+                            </span>
+                            {emp.pinCode && (
+                              <span className="font-mono text-mono-sm text-light-on-surface-variant block">
+                                {emp.pinCode}
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                            ₹{emp.rate.toFixed(2)}
+                            {emp.rate > 0 ? `₹${emp.rate.toFixed(2)}/km` : 'Not set'}
                           </td>
                           <td className="py-3 px-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                            {formatCurrency(emp.basePay + emp.allowance)}
+                            {emp.basePay + emp.allowance > 0
+                              ? formatCurrency(emp.basePay + emp.allowance)
+                              : 'Not set'}
                           </td>
                           <td className="py-3 px-3">
                             <span
@@ -396,6 +410,23 @@ export function EmployeesView({
                     <span>Remove</span>
                   </button>
                 )}
+              </div>
+
+              {/* Address & Location Details */}
+              <div className="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-2">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-light-secondary" aria-hidden="true" />
+                  <h3 className="font-title text-title-md text-light-on-surface">
+                    Address &amp; Location
+                  </h3>
+                </div>
+                <p className="font-body text-body-md text-light-on-surface">
+                  {selectedEmp.address || 'Address not entered'}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-mono-sm text-light-on-surface-variant">
+                  <span>City: {selectedEmp.city || selectedEmp.territory}</span>
+                  {selectedEmp.pinCode && <span>PIN: {selectedEmp.pinCode}</span>}
+                </div>
               </div>
 
               {/* Portal Login Reset */}

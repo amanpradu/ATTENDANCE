@@ -396,10 +396,12 @@ export default function App() {
     empId: string;
     email: string;
     name: string;
-    password: string;
+    password?: string;
     phone?: string;
     role?: string;
     territory?: string;
+    city?: string;
+    pinCode?: string;
     portalUrl?: string;
     isPasswordReset?: boolean;
     sendEmail?: boolean;
@@ -416,6 +418,7 @@ export default function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Dreamz-Session': authToken,
           Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
@@ -456,31 +459,31 @@ export default function App() {
 
   const handleAddEmployee = async (
     employee: Employee,
-    password: string,
     notify: NotifyOptions
   ): Promise<{ ok: boolean; error?: string }> => {
     if (!employee.email) {
-      return { ok: false, error: 'Employee login email is required.' };
+      return { ok: false, error: 'Employee email ID is required.' };
     }
     const duplicate = state.employees.some(
       (e) => e.email && e.email.toLowerCase() === employee.email!.toLowerCase()
     );
     if (duplicate) {
-      return { ok: false, error: 'An employee with this login email already exists.' };
+      return { ok: false, error: 'An employee with this email ID already exists.' };
     }
     const reg = await registerEmployeeCredentials({
       empId: employee.id,
       email: employee.email,
       name: employee.name,
-      password,
       phone: employee.phone,
       role: employee.roleShort,
       territory: employee.territory,
+      city: employee.city,
+      pinCode: employee.pinCode,
       isPasswordReset: false,
       sendEmail: notify.sendEmail,
     });
     if (!reg.ok || !reg.credentialToken) {
-      return { ok: false, error: reg.error || 'Could not create employee login.' };
+      return { ok: false, error: reg.error || 'Could not create employee account.' };
     }
     const created: Employee = {
       ...employee,
@@ -503,7 +506,9 @@ export default function App() {
         notifications: reg.notifications,
       });
     }
-    showToast(`Added ${created.name} (${created.territory}) with Employee Portal login.`);
+    showToast(
+      `Onboarded ${created.name} (${created.city || created.territory}). Configure conveyance and salary in Employees & Payroll tabs.`
+    );
     return { ok: true };
   };
 
@@ -624,6 +629,52 @@ export default function App() {
     const empName = state.employees.find((e) => e.id === empId)?.name ?? empId;
     showToast(
       `Saved for ${empName}: ${category} · ${conveyance} at ₹${fixedRate.toFixed(2)}/km.`
+    );
+  };
+
+  const handleSaveSalary = (
+    empId: string,
+    basePay: number,
+    allowance: number,
+    overtimePay: number
+  ) => {
+    const cleanBase = Number(Math.max(0, basePay).toFixed(2));
+    const cleanAllowance = Number(Math.max(0, allowance).toFixed(2));
+    const cleanOvertime = Number(Math.max(0, overtimePay).toFixed(2));
+    const target = state.employees.find((e) => e.id === empId);
+    const nextNet = Number(
+      (cleanBase + cleanOvertime + cleanAllowance + (target?.reimb ?? 0)).toFixed(2)
+    );
+
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((emp) => {
+        if (emp.id !== empId) return emp;
+        const netPay = Number((cleanBase + cleanOvertime + cleanAllowance + emp.reimb).toFixed(2));
+        return {
+          ...emp,
+          basePay: cleanBase,
+          allowance: cleanAllowance,
+          overtimePay: cleanOvertime,
+          netPay,
+        };
+      }),
+    }));
+
+    if (cloudSyncActive && cloudRole === 'admin') {
+      runCloudWrite(
+        updateEmployeeFields(empId, {
+          basePay: cleanBase,
+          allowance: cleanAllowance,
+          overtimePay: cleanOvertime,
+          netPay: nextNet,
+        }),
+        'Salary saved locally, but could not sync to cloud.'
+      );
+    }
+
+    showToast(
+      `Updated salary for ${target?.name ?? empId}: Base ${formatCurrency(cleanBase)}, Allowance ${formatCurrency(cleanAllowance)}, Net ${formatCurrency(nextNet)}.`
     );
   };
 
@@ -1647,6 +1698,7 @@ export default function App() {
               payrollRuns={state.payrollRuns}
               totalPayrollAccrued={totalPayrollAccrued}
               onRunPayroll={handleRunPayroll}
+              onSaveSalary={handleSaveSalary}
             />
           )}
         </main>

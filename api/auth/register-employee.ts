@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  extractSessionToken,
   registerEmployeeCredential,
   sendEmployeeOnboardingNotifications,
   verifySessionToken,
@@ -14,6 +15,8 @@ type ApiReq = IncomingMessage & {
     phone?: string;
     role?: string;
     territory?: string;
+    city?: string;
+    pinCode?: string;
     portalUrl?: string;
     isPasswordReset?: boolean;
     sendEmail?: boolean;
@@ -30,9 +33,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
-  const authHeader =
-    req.headers.authorization || (req.headers as Record<string, string | undefined>).Authorization;
-  const session = verifySessionToken(authHeader);
+  const session = verifySessionToken(extractSessionToken(req.headers));
   if (!session) {
     res.status(401).json({
       ok: false,
@@ -57,6 +58,8 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     phone,
     role,
     territory,
+    city,
+    pinCode,
     portalUrl,
     isPasswordReset,
     sendEmail,
@@ -65,7 +68,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     empId: empId ?? '',
     email: email ?? '',
     name: name ?? '',
-    password: password ?? '',
+    password,
   });
   if (!result.ok) {
     res.status(400).json(result);
@@ -74,10 +77,12 @@ export default async function handler(req: ApiReq, res: ApiRes) {
   const notifications = await sendEmployeeOnboardingNotifications({
     name: name ?? '',
     email: email ?? '',
-    password: password ?? '',
+    password,
     phone,
     role,
     territory,
+    city,
+    pinCode,
     portalUrl,
     isPasswordReset: Boolean(isPasswordReset),
     sendEmail,

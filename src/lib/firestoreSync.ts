@@ -75,6 +75,9 @@ function sanitizeEmployee(emp: Employee): Record<string, unknown> {
     id: truncate(emp.id, 128),
     email: normalizeEmail(emp.email),
     phone: emp.phone !== undefined ? truncate(emp.phone, 32) : undefined,
+    address: emp.address !== undefined ? truncate(emp.address, 300) : undefined,
+    pinCode: emp.pinCode !== undefined ? truncate(emp.pinCode, 12) : undefined,
+    city: emp.city !== undefined ? truncate(emp.city, 80) : undefined,
     credentialToken: emp.credentialToken !== undefined ? truncate(emp.credentialToken, 2048) : undefined,
     initials: truncate(emp.initials, 8),
     avatarTone: emp.avatarTone,
@@ -192,6 +195,9 @@ export async function updateEmployeeFields(
       | 'odometerEnd'
       | 'distanceKm'
       | 'conveyanceTotal'
+      | 'basePay'
+      | 'overtimePay'
+      | 'allowance'
       | 'reimb'
       | 'netPay'
       | 'expenseSummary'
@@ -202,6 +208,12 @@ export async function updateEmployeeFields(
       | 'rate'
       | 'email'
       | 'phone'
+      | 'address'
+      | 'pinCode'
+      | 'city'
+      | 'territory'
+      | 'role'
+      | 'roleShort'
       | 'credentialToken'
     >
   >
@@ -214,6 +226,12 @@ export async function updateEmployeeFields(
       payload.tasks = sanitizeTasks(val as FieldTask[]);
     } else if (key === 'email') {
       payload.email = normalizeEmail(val as string);
+    } else if (key === 'address') {
+      payload.address = truncate(val as string, 300);
+    } else if (key === 'pinCode') {
+      payload.pinCode = truncate(val as string, 12);
+    } else if (key === 'city' || key === 'territory') {
+      payload[key] = truncate(val as string, 80);
     } else {
       payload[key] = val;
     }

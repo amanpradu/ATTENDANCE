@@ -505,7 +505,7 @@ export function LoginView({
               {roleTab === 'employee' && (
                 <div className="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    Use the email and password provided by your Admin. Forgot your password? Click <strong>Reset Password?</strong> above to receive an OTP on your email.
+                    New employee or forgot password? Click <strong>Reset Password?</strong> above to receive a 6-digit OTP on your email and set your password.
                   </p>
                 </div>
               )}

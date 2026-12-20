@@ -1,4 +1,5 @@
-import { Download, Play, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Download, Pencil, Play, Wallet, X } from 'lucide-react';
 import type { Employee, PayrollRun } from '../types/ops';
 import { downloadCsv, formatCurrency, formatCurrencyWhole } from '../utils/format';
 
@@ -7,6 +8,12 @@ interface PayrollViewProps {
   payrollRuns: PayrollRun[];
   totalPayrollAccrued: number;
   onRunPayroll: () => void;
+  onSaveSalary: (
+    empId: string,
+    basePay: number,
+    allowance: number,
+    overtimePay: number
+  ) => void;
 }
 
 export function PayrollView({
@@ -14,10 +21,35 @@ export function PayrollView({
   payrollRuns,
   totalPayrollAccrued,
   onRunPayroll,
+  onSaveSalary,
 }: PayrollViewProps) {
+  const [editingEmpId, setEditingEmpId] = useState<string | null>(null);
+  const [baseDraft, setBaseDraft] = useState<string>('0');
+  const [overtimeDraft, setOvertimeDraft] = useState<string>('0');
+  const [allowanceDraft, setAllowanceDraft] = useState<string>('0');
+
   const sampleTotal = employees.reduce((sum, e) => sum + e.netPay, 0);
   const sampleOtTotal = employees.reduce((sum, e) => sum + e.overtimePay, 0);
   const sampleReimbTotal = employees.reduce((sum, e) => sum + e.reimb, 0);
+
+  const startEdit = (emp: Employee) => {
+    setEditingEmpId(emp.id);
+    setBaseDraft(String(emp.basePay));
+    setOvertimeDraft(String(emp.overtimePay));
+    setAllowanceDraft(String(emp.allowance));
+  };
+
+  const cancelEdit = () => {
+    setEditingEmpId(null);
+  };
+
+  const commitEdit = (empId: string) => {
+    const base = Math.max(0, Number.parseFloat(baseDraft || '0') || 0);
+    const overtime = Math.max(0, Number.parseFloat(overtimeDraft || '0') || 0);
+    const allowance = Math.max(0, Number.parseFloat(allowanceDraft || '0') || 0);
+    onSaveSalary(empId, base, allowance, overtime);
+    setEditingEmpId(null);
+  };
 
   const exportPayslips = () => {
     downloadCsv(
@@ -26,7 +58,8 @@ export function PayrollView({
         'Employee',
         'Email',
         'Mobile',
-        'Role',
+        'City',
+        'Pin Code',
         'Working Days',
         'Base Pay (₹)',
         'Overtime (₹)',
@@ -38,7 +71,8 @@ export function PayrollView({
         e.name,
         e.email || '',
         e.phone || '',
-        e.role,
+        e.city || e.territory,
+        e.pinCode || '',
         e.workingDays,
         e.basePay.toFixed(2),
         e.overtimePay.toFixed(2),
@@ -103,7 +137,7 @@ export function PayrollView({
               December Salary &amp; Conveyance Sheet
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Automatically includes approved expenses, overtime after 8h, and fixed petrol/km rates.
+              Set monthly Base Pay, Overtime, and Allowance for each onboarded employee here. Approved claims &amp; petrol/km conveyance add automatically.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -134,13 +168,13 @@ export function PayrollView({
                   Employee
                 </th>
                 <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
-                  Base
+                  Base (₹)
                 </th>
                 <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
-                  Overtime
+                  Overtime (₹)
                 </th>
                 <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
-                  Allowance
+                  Allowance (₹)
                 </th>
                 <th className="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
                   Claims / km
@@ -148,44 +182,130 @@ export function PayrollView({
                 <th className="py-3 px-3 font-label text-label-md text-light-on-surface-variant text-right">
                   Net Payable
                 </th>
+                <th className="py-3 px-3 font-label text-label-md text-light-on-surface-variant text-right">
+                  Salary
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
               {employees.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="py-8 px-4 text-center font-body text-body-md text-light-on-surface-variant"
                   >
-                    No employees added yet. Add employees in the Employees section to calculate payroll.
+                    No employees added yet. Add employees in the Employees section to configure salary and calculate payroll.
                   </td>
                 </tr>
               ) : (
-                employees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-light-surface-container-low/60">
-                    <td className="py-3.5 px-3">
-                      <p className="font-title text-title-md text-light-on-surface">{emp.name}</p>
-                      <p className="font-label text-label-sm text-light-on-surface-variant">
-                        {emp.workingDays} · {formatCurrency(emp.rate)}/km
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      {formatCurrency(emp.basePay)}
-                    </td>
-                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-secondary tabular-nums">
-                      +{formatCurrency(emp.overtimePay)}
-                    </td>
-                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                      {formatCurrency(emp.allowance)}
-                    </td>
-                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-success tabular-nums">
-                      +{formatCurrency(emp.reimb)}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono text-mono-md font-medium text-light-primary tabular-nums">
-                      {formatCurrency(emp.netPay)}
-                    </td>
-                  </tr>
-                ))
+                employees.map((emp) => {
+                  const isEditing = editingEmpId === emp.id;
+                  const previewNet = isEditing
+                    ? Math.max(0, Number.parseFloat(baseDraft || '0') || 0) +
+                      Math.max(0, Number.parseFloat(overtimeDraft || '0') || 0) +
+                      Math.max(0, Number.parseFloat(allowanceDraft || '0') || 0) +
+                      emp.reimb
+                    : emp.netPay;
+                  const salaryUnset = emp.basePay === 0 && emp.allowance === 0;
+
+                  return (
+                    <tr key={emp.id} className="hover:bg-light-surface-container-low/60">
+                      <td className="py-3.5 px-3">
+                        <p className="font-title text-title-md text-light-on-surface">{emp.name}</p>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">
+                          {emp.city || emp.territory}
+                          {emp.pinCode ? ` (${emp.pinCode})` : ''} · {formatCurrency(emp.rate)}/km
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="100"
+                            aria-label={`Base pay for ${emp.name}`}
+                            value={baseDraft}
+                            onChange={(e) => setBaseDraft(e.target.value)}
+                            className="w-24 px-2 py-1 text-right rounded-sm border border-light-primary bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums focus:outline-none"
+                          />
+                        ) : (
+                          formatCurrency(emp.basePay)
+                        )}
+                      </td>
+                      <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-secondary tabular-nums">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="50"
+                            aria-label={`Overtime pay for ${emp.name}`}
+                            value={overtimeDraft}
+                            onChange={(e) => setOvertimeDraft(e.target.value)}
+                            className="w-20 px-2 py-1 text-right rounded-sm border border-light-primary bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums focus:outline-none"
+                          />
+                        ) : (
+                          `+${formatCurrency(emp.overtimePay)}`
+                        )}
+                      </td>
+                      <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="100"
+                            aria-label={`Allowance for ${emp.name}`}
+                            value={allowanceDraft}
+                            onChange={(e) => setAllowanceDraft(e.target.value)}
+                            className="w-24 px-2 py-1 text-right rounded-sm border border-light-primary bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums focus:outline-none"
+                          />
+                        ) : (
+                          formatCurrency(emp.allowance)
+                        )}
+                      </td>
+                      <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-success tabular-nums">
+                        +{formatCurrency(emp.reimb)}
+                      </td>
+                      <td className="py-3.5 px-3 text-right font-mono text-mono-md font-medium text-light-primary tabular-nums">
+                        {formatCurrency(previewNet)}
+                      </td>
+                      <td className="py-3.5 px-3 text-right whitespace-nowrap">
+                        {isEditing ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => commitEdit(emp.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm hover:opacity-90"
+                            >
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Save</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEdit}
+                              aria-label="Cancel salary edit"
+                              className="p-1 rounded-sm border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => startEdit(emp)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap ${
+                              salaryUnset
+                                ? 'bg-warning-container text-on-warning-container hover:opacity-90'
+                                : 'border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low'
+                            }`}
+                          >
+                            <Pencil className="w-3 h-3" aria-hidden="true" />
+                            <span>{salaryUnset ? 'Set Salary' : 'Edit'}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
