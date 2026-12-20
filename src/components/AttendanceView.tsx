@@ -42,7 +42,7 @@ export function AttendanceView({
       <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
         <h2 className="font-headline text-headline-md text-light-on-surface">No Employees Added Yet</h2>
         <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-          Add an employee from Admin Overview to manage leave balances, apply for leaves, and review attendance corrections.
+          Add an employee from the Employees section to manage leave balances, apply for leaves, and review attendance corrections.
         </p>
       </div>
     );

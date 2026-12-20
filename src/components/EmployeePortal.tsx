@@ -4,6 +4,8 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Cloud,
+  CloudOff,
   Download,
   IndianRupee,
   LayoutDashboard,
@@ -80,6 +82,9 @@ interface EmployeePortalProps {
   onUploadExpenseReceipt: (id: string, fileName: string) => void;
   onCycleTaskStatus: (empId: string, taskId: string, nextStatus: TaskStatus) => void;
   onLogout: () => void;
+  cloudSyncEmail?: string | null;
+  onConnectCloudSync?: () => void;
+  onDisconnectCloudSync?: () => void;
 }
 
 const PAGE_META: Record<EmployeeNavSection, { title: string; subtitle: string }> = {
@@ -161,6 +166,9 @@ export function EmployeePortal({
   onUploadExpenseReceipt,
   onCycleTaskStatus,
   onLogout,
+  cloudSyncEmail = null,
+  onConnectCloudSync,
+  onDisconnectCloudSync,
 }: EmployeePortalProps) {
   const [activeSection, setActiveSection] = useState<EmployeeNavSection>('overview');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -424,6 +432,11 @@ export function EmployeePortal({
             <p className="font-label text-label-sm text-light-on-surface-variant truncate">
               {employee.email || userEmail}
             </p>
+            {employee.phone && (
+              <p className="font-mono text-mono-sm text-light-secondary truncate">
+                {employee.phone}
+              </p>
+            )}
           </div>
         </div>
         <button
@@ -499,7 +512,36 @@ export function EmployeePortal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onConnectCloudSync && (
+              <button
+                type="button"
+                onClick={cloudSyncEmail ? onDisconnectCloudSync : onConnectCloudSync}
+                title={
+                  cloudSyncEmail
+                    ? `Cloud sync active (${cloudSyncEmail}). Click to disconnect.`
+                    : 'Connect Google account for live cross-device sync'
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border font-label text-label-md transition-colors whitespace-nowrap ${
+                  cloudSyncEmail
+                    ? 'border-success bg-success-container text-on-success-container hover:opacity-90'
+                    : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low'
+                }`}
+              >
+                {cloudSyncEmail ? (
+                  <>
+                    <Cloud className="w-4 h-4" aria-hidden="true" />
+                    <span>Cloud Synced</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudOff className="w-4 h-4 text-light-secondary" aria-hidden="true" />
+                    <span>Cloud Sync</span>
+                  </>
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onToggleGps(employee.id, !employee.gpsEnabled)}

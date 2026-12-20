@@ -9,6 +9,7 @@ import {
   registerEmployeeCredential,
   requestPasswordResetOtp,
   resetPasswordWithOtp,
+  sendEmployeeOnboardingNotifications,
   verifyLogin,
   verifySessionToken,
 } from './server/authService';
@@ -49,24 +50,54 @@ app.post('/api/auth/login', (req, res) => {
   res.json(result);
 });
 
-app.post('/api/auth/register-employee', (req, res) => {
+app.post('/api/auth/register-employee', async (req, res) => {
   const session = verifySessionToken(req.headers.authorization);
-  if (!session || session.role !== 'admin') {
+  if (!session) {
+    res.status(401).json({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Your session expired. Please sign in again as Admin.',
+    });
+    return;
+  }
+  if (session.role !== 'admin') {
     res.status(403).json({ ok: false, error: 'Admin authorization required.' });
     return;
   }
-  const { empId, email, name, password } = req.body ?? {};
+  const {
+    empId,
+    email,
+    name,
+    password,
+    phone,
+    role,
+    territory,
+    portalUrl,
+    isPasswordReset,
+    sendEmail,
+  } = req.body ?? {};
   const result = registerEmployeeCredential({ empId, email, name, password });
   if (!result.ok) {
     res.status(400).json(result);
     return;
   }
-  res.json(result);
+  const notifications = await sendEmployeeOnboardingNotifications({
+    name,
+    email,
+    password,
+    phone,
+    role,
+    territory,
+    portalUrl,
+    isPasswordReset: Boolean(isPasswordReset),
+    sendEmail,
+  });
+  res.json({ ...result, phone: notifications.phoneNormalized || phone || '', notifications });
 });
 
 app.post('/api/auth/request-otp', async (req, res) => {
-  const { email } = req.body ?? {};
-  const result = await requestPasswordResetOtp(email);
+  const { email, role, credentialTokens } = req.body ?? {};
+  const result = await requestPasswordResetOtp(email, role, credentialTokens);
   if (!result.ok) {
     res.status(result.error?.includes('wait') ? 429 : 400).json(result);
     return;
@@ -75,8 +106,15 @@ app.post('/api/auth/request-otp', async (req, res) => {
 });
 
 app.post('/api/auth/reset-password', (req, res) => {
-  const { email, otp, newPassword, otpChallenge } = req.body ?? {};
-  const result = resetPasswordWithOtp({ email, otp, newPassword, otpChallenge });
+  const { email, otp, newPassword, role, otpChallenge, credentialTokens } = req.body ?? {};
+  const result = resetPasswordWithOtp({
+    email,
+    otp,
+    newPassword,
+    role,
+    otpChallenge,
+    credentialTokens,
+  });
   if (!result.ok) {
     res.status(400).json(result);
     return;

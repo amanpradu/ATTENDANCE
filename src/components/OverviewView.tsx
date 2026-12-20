@@ -42,7 +42,8 @@ interface OverviewViewProps {
   onUpdateEmployeeCredentials: (
     empId: string,
     email: string,
-    password: string
+    password: string,
+    phone?: string
   ) => Promise<{ ok: boolean; error?: string }>;
   onOpenTaskModal: () => void;
   onOpenAddEmployeeModal: () => void;
@@ -145,6 +146,7 @@ export function OverviewView({
     selectedEmp ? selectedEmp.rate.toFixed(2) : '3.50'
   );
   const [credEmailDraft, setCredEmailDraft] = useState<string>(selectedEmp?.email ?? '');
+  const [credPhoneDraft, setCredPhoneDraft] = useState<string>(selectedEmp?.phone ?? '');
   const [credPasswordDraft, setCredPasswordDraft] = useState<string>('');
   const [showCredPassword, setShowCredPassword] = useState<boolean>(false);
   const [credBusy, setCredBusy] = useState<boolean>(false);
@@ -156,9 +158,10 @@ export function OverviewView({
     setConveyanceDraft(selectedEmp.conveyance);
     setRateDraft(selectedEmp.rate.toFixed(2));
     setCredEmailDraft(selectedEmp.email ?? '');
+    setCredPhoneDraft(selectedEmp.phone ?? '');
     setCredPasswordDraft('');
     setCredError(null);
-  }, [selectedEmp?.id, selectedEmp?.category, selectedEmp?.conveyance, selectedEmp?.rate, selectedEmp?.email]);
+  }, [selectedEmp?.id, selectedEmp?.category, selectedEmp?.conveyance, selectedEmp?.rate, selectedEmp?.email, selectedEmp?.phone]);
 
   const handleSaveCredentials = async () => {
     if (!selectedEmp) return;
@@ -176,7 +179,8 @@ export function OverviewView({
       const res = await onUpdateEmployeeCredentials(
         selectedEmp.id,
         credEmailDraft.trim().toLowerCase(),
-        credPasswordDraft
+        credPasswordDraft,
+        credPhoneDraft.trim()
       );
       if (!res.ok) {
         setCredError(res.error || 'Could not update credentials.');
@@ -988,6 +992,19 @@ export function OverviewView({
                   </p>
                 )}
 
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
+                    Mobile Number
+                  </span>
+                  <input
+                    type="tel"
+                    value={credPhoneDraft}
+                    onChange={(e) => setCredPhoneDraft(e.target.value)}
+                    placeholder="9876543210 or +919876543210"
+                    className="px-2.5 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  />
+                </label>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-label-sm text-light-on-surface-variant">
@@ -1037,7 +1054,7 @@ export function OverviewView({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-secondary text-light-on-secondary font-label text-label-sm hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
                   >
                     <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{credBusy ? 'Saving...' : 'Set / Reset Login Password'}</span>
+                    <span>{credBusy ? 'Saving...' : 'Save & Resend Confirmation'}</span>
                   </button>
                 </div>
               </div>

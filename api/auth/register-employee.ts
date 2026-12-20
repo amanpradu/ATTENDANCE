@@ -1,8 +1,23 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { registerEmployeeCredential, verifySessionToken } from '../../server/authService.js';
+import {
+  registerEmployeeCredential,
+  sendEmployeeOnboardingNotifications,
+  verifySessionToken,
+} from '../../server/authService.js';
 
 type ApiReq = IncomingMessage & {
-  body?: { empId?: string; email?: string; name?: string; password?: string };
+  body?: {
+    empId?: string;
+    email?: string;
+    name?: string;
+    password?: string;
+    phone?: string;
+    role?: string;
+    territory?: string;
+    portalUrl?: string;
+    isPasswordReset?: boolean;
+    sendEmail?: boolean;
+  };
   method?: string;
 };
 type ApiRes = ServerResponse & {
@@ -10,17 +25,36 @@ type ApiRes = ServerResponse & {
   json: (body: unknown) => void;
 };
 
-export default function handler(req: ApiReq, res: ApiRes) {
+export default async function handler(req: ApiReq, res: ApiRes) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
   const session = verifySessionToken(req.headers.authorization);
-  if (!session || session.role !== 'admin') {
+  if (!session) {
+    res.status(401).json({
+      ok: false,
+      code: 'SESSION_EXPIRED',
+      error: 'Your session expired. Please sign in again as Admin.',
+    });
+    return;
+  }
+  if (session.role !== 'admin') {
     res.status(403).json({ ok: false, error: 'Admin authorization required.' });
     return;
   }
-  const { empId, email, name, password } = req.body ?? {};
+  const {
+    empId,
+    email,
+    name,
+    password,
+    phone,
+    role,
+    territory,
+    portalUrl,
+    isPasswordReset,
+    sendEmail,
+  } = req.body ?? {};
   const result = registerEmployeeCredential({
     empId: empId ?? '',
     email: email ?? '',
@@ -31,5 +65,16 @@ export default function handler(req: ApiReq, res: ApiRes) {
     res.status(400).json(result);
     return;
   }
-  res.status(200).json(result);
+  const notifications = await sendEmployeeOnboardingNotifications({
+    name: name ?? '',
+    email: email ?? '',
+    password: password ?? '',
+    phone,
+    role,
+    territory,
+    portalUrl,
+    isPasswordReset: Boolean(isPasswordReset),
+    sendEmail,
+  });
+  res.status(200).json({ ...result, phone: notifications.phoneNormalized || phone || '', notifications });
 }

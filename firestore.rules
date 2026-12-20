@@ -1,0 +1,490 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && (userEmail() == 'aman@dreamzservices.in' || userEmail() == 'admin@dreamzservices.in');
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is number);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 200 && val == val.lower();
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && isValidEmail(data.email)
+        && data.createdAt == request.time;
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'email', 'territory', 'status', 'category',
+          'rate', 'basePay', 'netPay', 'gpsEnabled', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'phone', 'credentialToken', 'initials', 'avatarTone',
+          'name', 'roleShort', 'role', 'territory', 'status', 'statusLabel',
+          'category', 'conveyance', 'rate', 'badge', 'checkinLine', 'lockLine',
+          'conveyanceTotal', 'coords', 'ping', 'distanceKm', 'battery', 'signal',
+          'checkinDetail', 'zone', 'odometerStart', 'odometerEnd', 'expenseSummary',
+          'expenseNote', 'basePay', 'overtimePay', 'allowance', 'reimb', 'netPay',
+          'workingDays', 'pinX', 'pinY', 'routePath', 'gpsEnabled', 'leaveBalance',
+          'tasks', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && isOptionalString(data, 'phone', 32)
+        && isOptionalString(data, 'credentialToken', 2048)
+        && isOptionalString(data, 'initials', 8)
+        && (!('avatarTone' in data) || data.avatarTone in ['secondary', 'warning', 'error', 'neutral'])
+        && isOptionalString(data, 'roleShort', 160)
+        && isOptionalString(data, 'role', 200)
+        && data.territory is string && data.territory.size() >= 1 && data.territory.size() <= 80
+        && data.status in ['on-duty', 'late', 'on-leave', 'geo-mismatch']
+        && isOptionalString(data, 'statusLabel', 60)
+        && data.category in ['Field Staff', 'Courier Rider', 'Office / Hub Staff']
+        && isOptionalString(data, 'conveyance', 80)
+        && data.rate is number && data.rate >= 0 && data.rate <= 10000
+        && isOptionalString(data, 'badge', 60)
+        && isOptionalString(data, 'checkinLine', 80)
+        && isOptionalString(data, 'lockLine', 120)
+        && isOptionalNumber(data, 'conveyanceTotal')
+        && isOptionalString(data, 'coords', 120)
+        && isOptionalString(data, 'ping', 80)
+        && isOptionalNumber(data, 'distanceKm')
+        && isOptionalString(data, 'battery', 24)
+        && isOptionalString(data, 'signal', 24)
+        && isOptionalString(data, 'checkinDetail', 80)
+        && isOptionalString(data, 'zone', 120)
+        && isOptionalNumber(data, 'odometerStart')
+        && isOptionalNumber(data, 'odometerEnd')
+        && isOptionalString(data, 'expenseSummary', 120)
+        && isOptionalString(data, 'expenseNote', 200)
+        && data.basePay is number && data.basePay >= 0 && data.basePay <= 10000000
+        && isOptionalNumber(data, 'overtimePay')
+        && isOptionalNumber(data, 'allowance')
+        && isOptionalNumber(data, 'reimb')
+        && data.netPay is number && data.netPay >= 0 && data.netPay <= 20000000
+        && isOptionalString(data, 'workingDays', 60)
+        && isOptionalNumber(data, 'pinX')
+        && isOptionalNumber(data, 'pinY')
+        && isOptionalString(data, 'routePath', 500)
+        && data.gpsEnabled is bool
+        && (!('tasks' in data) || (data.tasks is list && data.tasks.size() <= 50 && (data.tasks.size() == 0 || data.tasks[0] is map)))
+        && (!('leaveBalance' in data) || (
+          data.leaveBalance is map
+          && data.leaveBalance.keys().hasAll(['sick', 'casual'])
+          && data.leaveBalance.keys().hasOnly(['sick', 'casual'])
+          && data.leaveBalance.sick is number && data.leaveBalance.sick >= 0
+          && data.leaveBalance.casual is number && data.leaveBalance.casual >= 0
+        ))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeave(data) {
+      return data.keys().hasAll([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'type',
+          'dateRange', 'details', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'type',
+          'dateRange', 'details', 'retroactive', 'retroLabel', 'status', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.empId)
+        && isValidEmail(data.empEmail)
+        && data.empName is string && data.empName.size() <= 120
+        && data.title is string && data.title.size() <= 200
+        && data.type in ['Sick', 'Casual', 'Emergency']
+        && data.dateRange is string && data.dateRange.size() <= 100
+        && data.details is string && data.details.size() <= 1000
+        && isOptionalBool(data, 'retroactive')
+        && isOptionalString(data, 'retroLabel', 100)
+        && data.status in ['pending', 'approved', 'declined']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPastAttendance(data) {
+      return data.keys().hasAll([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'date',
+          'window', 'reason', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'date',
+          'window', 'reason', 'status', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.empId)
+        && isValidEmail(data.empEmail)
+        && data.empName is string && data.empName.size() <= 120
+        && data.title is string && data.title.size() <= 200
+        && data.date is string && data.date.size() <= 40
+        && data.window is string && data.window.size() <= 60
+        && data.reason is string && data.reason.size() <= 1000
+        && data.status in ['pending', 'approved', 'declined']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'category',
+          'details', 'receiptCode', 'amount', 'date', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'empId', 'empEmail', 'empName', 'title', 'category',
+          'details', 'receiptCode', 'amount', 'uploadedFile', 'date', 'status', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.empId)
+        && isValidEmail(data.empEmail)
+        && data.empName is string && data.empName.size() <= 120
+        && data.title is string && data.title.size() <= 200
+        && data.category in ['Fuel & Tolls', 'Meals & Parking', 'Lodging', 'Maintenance']
+        && data.details is string && data.details.size() <= 1000
+        && data.receiptCode is string && data.receiptCode.size() <= 60
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000
+        && isOptionalString(data, 'uploadedFile', 255)
+        && data.date is string && data.date.size() <= 40
+        && data.status in ['pending', 'approved', 'declined']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll([
+          'id', 'orderCode', 'type', 'client', 'hub', 'empId', 'empEmail',
+          'empName', 'scheduledTime', 'weightKg', 'coldChain', 'priority',
+          'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderCode', 'type', 'client', 'hub', 'empId', 'empEmail',
+          'empName', 'scheduledTime', 'weightKg', 'coldChain', 'priority',
+          'status', 'manifestFile', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.orderCode is string && data.orderCode.size() <= 40
+        && data.type in ['Pickup', 'Delivery']
+        && data.client is string && data.client.size() <= 160
+        && data.hub is string && data.hub.size() <= 160
+        && isValidId(data.empId)
+        && isValidEmail(data.empEmail)
+        && data.empName is string && data.empName.size() <= 120
+        && data.scheduledTime is string && data.scheduledTime.size() <= 40
+        && data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 100000
+        && data.coldChain is bool
+        && data.priority in ['Standard', 'Urgent']
+        && data.status in ['Booked', 'Dispatched', 'In Transit', 'Delivered']
+        && isOptionalString(data, 'manifestFile', 255)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSubUser(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'email', 'roleTitle', 'territory', 'active', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'initials', 'email', 'roleTitle', 'territory',
+          'active', 'lastActive', 'permissions', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() <= 120
+        && isOptionalString(data, 'initials', 8)
+        && isValidEmail(data.email)
+        && data.roleTitle is string && data.roleTitle.size() <= 120
+        && data.territory is string && data.territory.size() <= 80
+        && data.active is bool
+        && isOptionalString(data, 'lastActive', 80)
+        && (!('permissions' in data) || data.permissions is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPayrollRun(data) {
+      return data.keys().hasAll([
+          'id', 'cycle', 'runAt', 'employeeCount', 'totalAmount',
+          'status', 'initiatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'cycle', 'runAt', 'employeeCount', 'totalAmount',
+          'status', 'initiatedBy', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.cycle is string && data.cycle.size() <= 80
+        && data.runAt is string && data.runAt.size() <= 80
+        && data.employeeCount is number && data.employeeCount >= 0 && data.employeeCount <= 100000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000
+        && data.status in ['Queued', 'Processed']
+        && data.initiatedBy is string && data.initiatedBy.size() <= 200
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGpsAlert(data) {
+      return data.keys().hasAll([
+          'visible', 'empId', 'empName', 'territory', 'time', 'message', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visible', 'empId', 'empEmail', 'empName', 'territory', 'time', 'message', 'updatedAt'
+        ])
+        && data.visible is bool
+        && data.empId is string && data.empId.size() <= 128
+        && (!('empEmail' in data) || isValidEmail(data.empEmail))
+        && data.empName is string && data.empName.size() <= 120
+        && data.territory is string && data.territory.size() <= 80
+        && data.time is string && data.time.size() <= 40
+        && data.message is string && data.message.size() <= 500
+        && data.updatedAt == request.time;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAdminDoc(incoming())
+        && isBootstrappedAdmin()
+        && request.auth.uid == userId
+        && incoming().email == userEmail();
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /employees/{empId} {
+      allow get: if isVerifiedUser()
+        && isValidId(empId)
+        && (isAdmin() || existing().email == userEmail());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.email == userEmail());
+      allow create: if isAdmin() && isValidId(empId) && isValidEmployee(incoming()) && incoming().id == empId;
+      allow update: if isVerifiedUser()
+        && isValidId(empId)
+        && isValidEmployee(incoming())
+        && incoming().id == existing().id
+        && (
+          isAdmin()
+          || (
+            existing().email == userEmail()
+            && incoming().email == existing().email
+            && incoming().rate == existing().rate
+            && incoming().basePay == existing().basePay
+            && incoming().get('allowance', 0) == existing().get('allowance', 0)
+            && incoming().get('overtimePay', 0) == existing().get('overtimePay', 0)
+            && incoming().category == existing().category
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'statusLabel', 'badge', 'checkinLine', 'lockLine',
+              'checkinDetail', 'zone', 'ping', 'gpsEnabled',
+              'odometerStart', 'odometerEnd', 'distanceKm',
+              'conveyanceTotal', 'reimb', 'netPay',
+              'expenseSummary', 'expenseNote', 'tasks', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(empId);
+    }
+
+    match /leaves/{leaveId} {
+      allow get: if isVerifiedUser()
+        && isValidId(leaveId)
+        && (isAdmin() || existing().empEmail == userEmail());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.empEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(leaveId)
+        && isValidLeave(incoming())
+        && incoming().id == leaveId
+        && (
+          isAdmin()
+          || (
+            incoming().empEmail == userEmail()
+            && incoming().status == 'pending'
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(leaveId)
+        && isValidLeave(incoming())
+        && incoming().id == existing().id
+        && incoming().empId == existing().empId
+        && incoming().empEmail == existing().empEmail
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(leaveId);
+    }
+
+    match /pastAttendance/{reqId} {
+      allow get: if isVerifiedUser()
+        && isValidId(reqId)
+        && (isAdmin() || existing().empEmail == userEmail());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.empEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(reqId)
+        && isValidPastAttendance(incoming())
+        && incoming().id == reqId
+        && (
+          isAdmin()
+          || (
+            incoming().empEmail == userEmail()
+            && incoming().status == 'pending'
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(reqId)
+        && isValidPastAttendance(incoming())
+        && incoming().id == existing().id
+        && incoming().empId == existing().empId
+        && incoming().empEmail == existing().empEmail
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reqId);
+    }
+
+    match /expenses/{claimId} {
+      allow get: if isVerifiedUser()
+        && isValidId(claimId)
+        && (isAdmin() || existing().empEmail == userEmail());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.empEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidExpense(incoming())
+        && incoming().id == claimId
+        && (
+          isAdmin()
+          || (
+            incoming().empEmail == userEmail()
+            && incoming().status == 'pending'
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidExpense(incoming())
+        && incoming().id == existing().id
+        && incoming().empId == existing().empId
+        && incoming().empEmail == existing().empEmail
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'uploadedFile', 'updatedAt']))
+          || (
+            existing().empEmail == userEmail()
+            && existing().status == 'pending'
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uploadedFile', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    match /shipments/{shipmentId} {
+      allow get: if isVerifiedUser()
+        && isValidId(shipmentId)
+        && (isAdmin() || existing().empEmail == userEmail());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.empEmail == userEmail());
+      allow create: if isAdmin() && isValidId(shipmentId) && isValidShipment(incoming()) && incoming().id == shipmentId;
+      allow update: if isAdmin()
+        && isValidId(shipmentId)
+        && isValidShipment(incoming())
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'manifestFile', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(shipmentId);
+    }
+
+    match /subUsers/{subUserId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(subUserId) && isValidSubUser(incoming()) && incoming().id == subUserId;
+      allow update: if isAdmin()
+        && isValidId(subUserId)
+        && isValidSubUser(incoming())
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'permissions', 'lastActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(subUserId);
+    }
+
+    match /payrollRuns/{runId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(runId) && isValidPayrollRun(incoming()) && incoming().id == runId;
+      allow update: if isAdmin()
+        && isValidId(runId)
+        && isValidPayrollRun(incoming())
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(runId);
+    }
+
+    match /meta/gpsAlert {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidGpsAlert(incoming())
+        && (
+          isAdmin()
+          || (
+            incoming().visible == true
+            && ('empEmail' in incoming())
+            && incoming().empEmail == userEmail()
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidGpsAlert(incoming())
+        && (
+          isAdmin()
+          || (
+            incoming().visible == true
+            && ('empEmail' in incoming())
+            && incoming().empEmail == userEmail()
+          )
+          || (
+            incoming().visible == false
+            && ('empEmail' in existing())
+            && existing().empEmail == userEmail()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['visible', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+  }
+}

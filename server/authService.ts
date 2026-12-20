@@ -31,16 +31,20 @@ interface OtpRecord {
 
 const DEFAULT_ADMIN_EMAIL = 'admin@dreamzservices.in';
 const DEFAULT_RECOVERY_EMAIL = 'aman@dreamzservices.in';
+const DEFAULT_FROM_EMAIL = 'Dreamz Services <noreply@dreamzservices.in>';
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_COOLDOWN_MS = 30 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-// Ephemeral fallback secret per process; override with SESSION_SECRET in production env.
-const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
-
 function getSessionSecret(): string {
-  return process.env.SESSION_SECRET?.trim() || FALLBACK_SESSION_SECRET;
+  const envSecret = process.env.SESSION_SECRET?.trim();
+  if (envSecret) return envSecret;
+  const g = globalThis as typeof globalThis & { __dreamzSessionSecret?: string };
+  if (!g.__dreamzSessionSecret) {
+    g.__dreamzSessionSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return g.__dreamzSessionSecret;
 }
 
 export function getAdminEmail(): string {
@@ -96,6 +100,7 @@ const globalStore = globalThis as typeof globalThis & {
   __dreamzAuthOtp?: OtpRecord | null;
   __dreamzEnvFingerprint?: string;
   __dreamzEmployeeCreds?: Map<string, EmployeeCredential>;
+  __dreamzEmployeeOtps?: Map<string, OtpRecord>;
 };
 
 function getEmployeeCredMap(): Map<string, EmployeeCredential> {
@@ -103,6 +108,32 @@ function getEmployeeCredMap(): Map<string, EmployeeCredential> {
     globalStore.__dreamzEmployeeCreds = new Map<string, EmployeeCredential>();
   }
   return globalStore.__dreamzEmployeeCreds;
+}
+
+function getEmployeeOtpMap(): Map<string, OtpRecord> {
+  if (!globalStore.__dreamzEmployeeOtps) {
+    globalStore.__dreamzEmployeeOtps = new Map<string, OtpRecord>();
+  }
+  return globalStore.__dreamzEmployeeOtps;
+}
+
+function resolveEmployeeCredential(
+  email: string,
+  employeeCredentialTokens?: string[]
+): EmployeeCredential | null {
+  let empCred = getEmployeeCredMap().get(email) ?? null;
+  if (!empCred && Array.isArray(employeeCredentialTokens)) {
+    for (const rawToken of employeeCredentialTokens) {
+      if (typeof rawToken !== 'string') continue;
+      const decoded = verifySignedPayload<EmployeeCredential>('empcred', rawToken);
+      if (decoded && decoded.email === email) {
+        empCred = decoded;
+        getEmployeeCredMap().set(email, decoded);
+        break;
+      }
+    }
+  }
+  return empCred;
 }
 
 function getInitialPasswordFromEnvOrBootstrap(): string {
@@ -164,6 +195,159 @@ export function registerEmployeeCredential(payload: {
   return { ok: true, credentialToken, email };
 }
 
+function escapeHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function normalizePhone(raw?: string): string {
+  const cleaned = String(raw || '').replace(/[^\d+]/g, '').trim();
+  if (!cleaned) return '';
+  if (cleaned.startsWith('+')) {
+    const digits = cleaned.slice(1).replace(/\D/g, '');
+    return digits.length >= 10 && digits.length <= 15 ? `+${digits}` : '';
+  }
+  const digits = cleaned.replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  if (digits.length >= 10 && digits.length <= 15) return `+${digits}`;
+  return '';
+}
+
+function sanitizePortalUrl(raw?: string): string {
+  const fallback = (process.env.APP_URL || '').trim();
+  const candidate = String(raw || fallback || '').trim();
+  if (!candidate) return '';
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.origin;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+export interface ChannelStatus {
+  sent: boolean;
+  provider: 'resend' | 'none';
+  message: string;
+}
+
+export interface EmployeeNotificationResult {
+  phoneNormalized: string;
+  email: ChannelStatus;
+  messagePreview: string;
+}
+
+export async function sendEmployeeOnboardingNotifications(payload: {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  role?: string;
+  territory?: string;
+  portalUrl?: string;
+  isPasswordReset?: boolean;
+  sendEmail?: boolean;
+}): Promise<EmployeeNotificationResult> {
+  const name = String(payload.name || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const phoneNormalized = normalizePhone(payload.phone);
+  const roleLabel = String(payload.role || 'Field Staff').trim();
+  const territoryLabel = String(payload.territory || 'Assigned Territory').trim();
+  const safeUrl = sanitizePortalUrl(payload.portalUrl);
+  const heading = payload.isPasswordReset
+    ? 'Dreamz Services Login Credentials Updated'
+    : 'Welcome to Dreamz Services!';
+
+  const urlLine = safeUrl ? `\nPortal Link: ${safeUrl}` : '';
+  const messagePreview = `${heading}\nHi ${name},\nYour Employee Portal account is ready.\nLogin Email: ${email}\nPassword: ${payload.password}${
+    !payload.isPasswordReset ? `\nRole: ${roleLabel} (${territoryLabel})` : ''
+  }${urlLine}\nPlease log in and keep your credentials private.`;
+
+  const result: EmployeeNotificationResult = {
+    phoneNormalized,
+    email: { sent: false, provider: 'none', message: 'Email notification skipped.' },
+    messagePreview,
+  };
+
+  if (payload.sendEmail !== false) {
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+    if (!resendKey) {
+      result.email = {
+        sent: false,
+        provider: 'none',
+        message: 'Email provider (RESEND_API_KEY) is not configured yet.',
+      };
+    } else {
+      try {
+        const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #E5D9CF;border-radius:12px;background:#FDFAF7;color:#1B1410;">
+          <h2 style="margin:0 0 8px;color:#C2410C;">${escapeHtml(heading)}</h2>
+          <p style="margin:0 0 14px;color:#5A4B42;">Hi <strong>${escapeHtml(name)}</strong>, your Dreamz Services Employee Portal account is ready.</p>
+          <div style="background:#FFFFFF;border:1px solid #E5D9CF;border-radius:8px;padding:14px 16px;margin:0 0 16px;font-size:14px;line-height:1.6;">
+            <div><strong>Login Email:</strong> ${escapeHtml(email)}</div>
+            <div><strong>Password:</strong> ${escapeHtml(payload.password)}</div>
+            ${
+              !payload.isPasswordReset
+                ? `<div><strong>Role &amp; Territory:</strong> ${escapeHtml(roleLabel)} · ${escapeHtml(territoryLabel)}</div>`
+                : ''
+            }
+            ${phoneNormalized ? `<div><strong>Registered Mobile:</strong> ${escapeHtml(phoneNormalized)}</div>` : ''}
+            ${safeUrl ? `<div><strong>Portal URL:</strong> <a href="${escapeHtml(safeUrl)}" style="color:#C2410C;">${escapeHtml(safeUrl)}</a></div>` : ''}
+          </div>
+          <p style="margin:0;font-size:13px;color:#5A4B42;">Select <strong>Employee Login</strong> on the sign-in page to view your tasks, check-ins, leaves, expenses, and payslip.</p>
+        </div>`;
+
+        const resp = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [email],
+            subject: heading,
+            text: messagePreview,
+            html: htmlBody,
+          }),
+        });
+        if (resp.ok) {
+          result.email = {
+            sent: true,
+            provider: 'resend',
+            message: `Confirmation email sent to ${email} from ${fromEmail}.`,
+          };
+        } else {
+          result.email = {
+            sent: false,
+            provider: 'resend',
+            message:
+              resp.status === 403
+                ? `Sender domain not verified in Resend yet (${fromEmail}). Verify dreamzservices.in DNS records in Resend.`
+                : `Email delivery failed (${resp.status}). Check RESEND_API_KEY and OTP_FROM_EMAIL.`,
+          };
+        }
+      } catch {
+        result.email = {
+          sent: false,
+          provider: 'resend',
+          message: 'Could not reach email service.',
+        };
+      }
+    }
+  }
+
+  return result;
+}
+
 export function verifyLogin(
   emailInput: string,
   passwordInput: string,
@@ -200,18 +384,7 @@ export function verifyLogin(
   }
 
   // Employee Login (check in-memory store, then server-signed credentialTokens for stateless/cold-start resilience)
-  let empCred = getEmployeeCredMap().get(email) ?? null;
-  if (!empCred && Array.isArray(employeeCredentialTokens)) {
-    for (const rawToken of employeeCredentialTokens) {
-      if (typeof rawToken !== 'string') continue;
-      const decoded = verifySignedPayload<EmployeeCredential>('empcred', rawToken);
-      if (decoded && decoded.email === email) {
-        empCred = decoded;
-        getEmployeeCredMap().set(email, decoded);
-        break;
-      }
-    }
-  }
+  const empCred = resolveEmployeeCredential(email, employeeCredentialTokens);
 
   if (!empCred) {
     return {
@@ -298,7 +471,11 @@ export function verifySessionToken(authHeader?: string): AuthSession | null {
   }
 }
 
-export async function requestPasswordResetOtp(requestedEmail?: string): Promise<{
+export async function requestPasswordResetOtp(
+  requestedEmail?: string,
+  roleHint?: 'admin' | 'employee',
+  employeeCredentialTokens?: string[]
+): Promise<{
   ok: boolean;
   emailSent: boolean;
   recipient: string;
@@ -308,11 +485,50 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
   expiresInMinutes?: number;
   error?: string;
 }> {
-  const email = String(requestedEmail || getAdminEmail()).trim().toLowerCase();
+  const email = String(requestedEmail || (roleHint === 'employee' ? '' : getAdminEmail()))
+    .trim()
+    .toLowerCase();
   const adminEmail = getAdminEmail();
   const recoveryEmail = getRecoveryEmail();
+  const isEmployeeFlow = roleHint === 'employee';
 
-  if (email !== adminEmail && email !== recoveryEmail) {
+  let recipient = recoveryEmail;
+  let subject = 'Dreamz Services Admin Password Reset OTP';
+  let bodyHeading = `Use this one-time password to reset your Admin account (<strong>${escapeHtml(adminEmail)}</strong>):`;
+
+  if (isEmployeeFlow) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return {
+        ok: false,
+        emailSent: false,
+        recipient: '',
+        message: '',
+        error: 'Please enter your registered employee email address.',
+      };
+    }
+    if (email === adminEmail) {
+      return {
+        ok: false,
+        emailSent: false,
+        recipient: '',
+        message: '',
+        error: 'Please switch to Admin Login to reset the Admin password.',
+      };
+    }
+    const empCred = resolveEmployeeCredential(email, employeeCredentialTokens);
+    if (!empCred) {
+      return {
+        ok: false,
+        emailSent: false,
+        recipient: '',
+        message: '',
+        error: 'No Employee Portal account found for this email. Ask your Admin to create your login.',
+      };
+    }
+    recipient = empCred.email;
+    subject = 'Dreamz Services Employee Password Reset OTP';
+    bodyHeading = `Hi <strong>${escapeHtml(empCred.name)}</strong>, use this one-time password to reset your Employee Portal account (<strong>${escapeHtml(empCred.email)}</strong>):`;
+  } else if (email !== adminEmail && email !== recoveryEmail) {
     return {
       ok: false,
       emailSent: false,
@@ -323,13 +539,15 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
   }
 
   const now = Date.now();
-  const existing = globalStore.__dreamzAuthOtp;
+  const existing = isEmployeeFlow
+    ? getEmployeeOtpMap().get(recipient) ?? null
+    : globalStore.__dreamzAuthOtp;
   if (existing && now - existing.sentAt < OTP_COOLDOWN_MS) {
     const waitSeconds = Math.ceil((OTP_COOLDOWN_MS - (now - existing.sentAt)) / 1000);
     return {
       ok: false,
       emailSent: false,
-      recipient: recoveryEmail,
+      recipient,
       message: '',
       error: `Please wait ${waitSeconds}s before requesting another OTP.`,
     };
@@ -338,21 +556,29 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
   const code = String(crypto.randomInt(100000, 1000000));
   const hashed = hashWithSalt(code);
   const expiresAt = now + OTP_TTL_MS;
-  globalStore.__dreamzAuthOtp = {
+  const record: OtpRecord = {
     salt: hashed.salt,
     hash: hashed.hash,
     expiresAt,
     attempts: 0,
     sentAt: now,
   };
+  if (isEmployeeFlow) {
+    getEmployeeOtpMap().set(recipient, record);
+  } else {
+    globalStore.__dreamzAuthOtp = record;
+  }
+
   const otpChallenge = signPayload('otp', {
+    role: isEmployeeFlow ? 'employee' : 'admin',
+    email: recipient,
     salt: hashed.salt,
     hash: hashed.hash,
     expiresAt,
   });
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'Dreamz Services <onboarding@resend.dev>';
+  const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
 
   if (resendKey) {
     try {
@@ -364,12 +590,12 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
         },
         body: JSON.stringify({
           from: fromEmail,
-          to: [recoveryEmail],
-          subject: 'Dreamz Services Admin Password Reset OTP',
-          text: `Your Dreamz Services Operations Command password reset OTP is: ${code}\n\nThis code expires in 10 minutes. If you did not request this reset, please ignore this email.`,
+          to: [recipient],
+          subject,
+          text: `Your Dreamz Services password reset OTP is: ${code}\n\nThis code expires in 10 minutes. If you did not request this reset, please ignore this email.`,
           html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #E5D9CF;border-radius:12px;background:#FDFAF7;color:#1B1410;">
             <h2 style="margin:0 0 8px;color:#C2410C;">Dreamz Services</h2>
-            <p style="margin:0 0 16px;color:#5A4B42;">Use this one-time password to reset your Admin account (<strong>${adminEmail}</strong>):</p>
+            <p style="margin:0 0 16px;color:#5A4B42;">${bodyHeading}</p>
             <div style="font-size:28px;font-weight:700;letter-spacing:6px;padding:16px;text-align:center;background:#FFFFFF;border:1px solid #E5D9CF;border-radius:8px;color:#1B1410;">${code}</div>
             <p style="margin:16px 0 0;font-size:13px;color:#5A4B42;">This code expires in <strong>10 minutes</strong>. Do not share it with anyone.</p>
           </div>`,
@@ -380,24 +606,27 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
         return {
           ok: true,
           emailSent: true,
-          recipient: recoveryEmail,
+          recipient,
           otpChallenge,
           expiresInMinutes: 10,
-          message: `A 6-digit OTP has been sent to ${recoveryEmail}.`,
+          message: `A 6-digit OTP has been sent to ${recipient}.`,
         };
       }
       return {
         ok: false,
         emailSent: false,
-        recipient: recoveryEmail,
+        recipient,
         message: '',
-        error: `Email delivery failed (${response.status}). Check RESEND_API_KEY and OTP_FROM_EMAIL settings.`,
+        error:
+          response.status === 403
+            ? `Sender domain not verified in Resend yet (${fromEmail}). Verify dreamzservices.in DNS records in Resend.`
+            : `Email delivery failed (${response.status}). Check RESEND_API_KEY and OTP_FROM_EMAIL settings.`,
       };
     } catch {
       return {
         ok: false,
         emailSent: false,
-        recipient: recoveryEmail,
+        recipient,
         message: '',
         error: 'Unable to reach email service. Please verify network and RESEND_API_KEY configuration.',
       };
@@ -407,11 +636,11 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
   return {
     ok: true,
     emailSent: false,
-    recipient: recoveryEmail,
+    recipient,
     otpChallenge,
     expiresInMinutes: 10,
     previewOtp: code,
-    message: `Email service not configured yet. Set RESEND_API_KEY to send live emails to ${recoveryEmail}.`,
+    message: `Email service not configured yet. Set RESEND_API_KEY to send live emails to ${recipient}.`,
   };
 }
 
@@ -419,31 +648,67 @@ export function resetPasswordWithOtp(payload: {
   otp: string;
   newPassword: string;
   email?: string;
+  role?: 'admin' | 'employee';
   otpChallenge?: string;
-}): { ok: boolean; error?: string; message?: string } {
-  const email = String(payload.email || getAdminEmail()).trim().toLowerCase();
+  credentialTokens?: string[];
+}): {
+  ok: boolean;
+  email?: string;
+  empId?: string;
+  credentialToken?: string;
+  error?: string;
+  message?: string;
+} {
+  const isEmployeeFlow = payload.role === 'employee';
+  const email = String(payload.email || (isEmployeeFlow ? '' : getAdminEmail()))
+    .trim()
+    .toLowerCase();
   const adminEmail = getAdminEmail();
   const recoveryEmail = getRecoveryEmail();
   const otp = String(payload.otp || '').trim();
   const newPassword = String(payload.newPassword || '');
+  const minLen = isEmployeeFlow ? 6 : 8;
 
-  if (email !== adminEmail && email !== recoveryEmail) {
+  if (isEmployeeFlow) {
+    if (!email || email === adminEmail) {
+      return { ok: false, error: 'Unauthorized employee account email.' };
+    }
+  } else if (email !== adminEmail && email !== recoveryEmail) {
     return { ok: false, error: 'Unauthorized account email.' };
   }
   if (!/^\d{6}$/.test(otp)) {
     return { ok: false, error: 'Please enter a valid 6-digit OTP.' };
   }
-  if (newPassword.length < 8) {
-    return { ok: false, error: 'New password must be at least 8 characters long.' };
+  if (newPassword.length < minLen) {
+    return {
+      ok: false,
+      error: `New password must be at least ${minLen} characters long.`,
+    };
   }
 
-  let record = globalStore.__dreamzAuthOtp;
+  let record = isEmployeeFlow
+    ? getEmployeeOtpMap().get(email) ?? null
+    : globalStore.__dreamzAuthOtp ?? null;
+
   if (!record && payload.otpChallenge) {
-    const verified = verifySignedPayload<{ salt: string; hash: string; expiresAt: number }>(
-      'otp',
-      payload.otpChallenge
-    );
-    if (verified && typeof verified.salt === 'string' && typeof verified.hash === 'string') {
+    const verified = verifySignedPayload<{
+      role?: 'admin' | 'employee';
+      email?: string;
+      salt: string;
+      hash: string;
+      expiresAt: number;
+    }>('otp', payload.otpChallenge);
+
+    const roleMatches = isEmployeeFlow
+      ? verified?.role === 'employee' && verified.email === email
+      : verified?.role !== 'employee';
+
+    if (
+      verified &&
+      roleMatches &&
+      typeof verified.salt === 'string' &&
+      typeof verified.hash === 'string'
+    ) {
       record = {
         salt: verified.salt,
         hash: verified.hash,
@@ -451,7 +716,11 @@ export function resetPasswordWithOtp(payload: {
         attempts: 0,
         sentAt: Date.now(),
       };
-      globalStore.__dreamzAuthOtp = record;
+      if (isEmployeeFlow) {
+        getEmployeeOtpMap().set(email, record);
+      } else {
+        globalStore.__dreamzAuthOtp = record;
+      }
     }
   }
 
@@ -459,11 +728,19 @@ export function resetPasswordWithOtp(payload: {
     return { ok: false, error: 'No active OTP found. Please request a new reset code.' };
   }
   if (Date.now() > record.expiresAt) {
-    globalStore.__dreamzAuthOtp = null;
+    if (isEmployeeFlow) {
+      getEmployeeOtpMap().delete(email);
+    } else {
+      globalStore.__dreamzAuthOtp = null;
+    }
     return { ok: false, error: 'This OTP has expired. Please request a new code.' };
   }
   if (record.attempts >= MAX_OTP_ATTEMPTS) {
-    globalStore.__dreamzAuthOtp = null;
+    if (isEmployeeFlow) {
+      getEmployeeOtpMap().delete(email);
+    } else {
+      globalStore.__dreamzAuthOtp = null;
+    }
     return { ok: false, error: 'Too many invalid attempts. Please request a new OTP.' };
   }
 
@@ -477,6 +754,34 @@ export function resetPasswordWithOtp(payload: {
         remaining > 0
           ? `Incorrect OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
           : 'Too many invalid attempts. Please request a new OTP.',
+    };
+  }
+
+  if (isEmployeeFlow) {
+    const existingCred = resolveEmployeeCredential(email, payload.credentialTokens);
+    if (!existingCred) {
+      return {
+        ok: false,
+        error: 'Employee account not found. Ask your Admin to create your login.',
+      };
+    }
+    const next = hashWithSalt(newPassword);
+    const updatedCred: EmployeeCredential = {
+      empId: existingCred.empId,
+      email: existingCred.email,
+      name: existingCred.name,
+      salt: next.salt,
+      hash: next.hash,
+    };
+    getEmployeeCredMap().set(email, updatedCred);
+    getEmployeeOtpMap().delete(email);
+    const credentialToken = signPayload('empcred', updatedCred);
+    return {
+      ok: true,
+      email: updatedCred.email,
+      empId: updatedCred.empId,
+      credentialToken,
+      message: 'Your password has been updated. Sign in with your new password.',
     };
   }
 

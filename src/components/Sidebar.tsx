@@ -9,6 +9,7 @@ import {
   ReceiptText,
   ShieldCheck,
   Truck,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ interface SidebarProps {
   pendingLeavesCount: number;
   pendingExpensesCount: number;
   activeGpsCount: number;
+  employeesCount: number;
   userName: string;
   userEmail: string;
   onLogout: () => void;
@@ -32,6 +34,7 @@ export function Sidebar({
   pendingLeavesCount,
   pendingExpensesCount,
   activeGpsCount,
+  employeesCount,
   userName,
   userEmail,
   onLogout,
@@ -106,6 +109,19 @@ export function Sidebar({
             </span>
           </button>
 
+          <button type="button" onClick={() => handleNav('employees')} className={navItemClass('employees')}>
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Users className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+              <span className="truncate">Employees</span>
+            </span>
+            <span
+              className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-surface-container-high text-light-on-surface font-mono text-mono-sm tabular-nums shrink-0"
+              aria-label={`${employeesCount} employees`}
+            >
+              {employeesCount}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => handleNav('permissions')}
@@ -127,7 +143,7 @@ export function Sidebar({
           <div className="my-2 border-t border-light-outline-variant" />
 
           <span className="px-3 pt-1 pb-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
-            Employee Panel
+            Employee Operations
           </span>
 
           <button type="button" onClick={() => handleNav('checkin')} className={navItemClass('checkin')}>

@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Eye,
   EyeOff,
   KeyRound,
@@ -21,18 +23,26 @@ export interface AuthUser {
 
 interface LoginViewProps {
   onAuthenticated: (token: string, user: AuthUser) => void;
+  onEmployeePasswordReset?: (email: string, credentialToken: string, empId?: string) => void;
   employeeCredentialTokens?: string[];
   initialMode?: 'login' | 'request-otp';
   initialMessage?: string | null;
+  cloudSyncEmail?: string | null;
+  onConnectCloudSync?: () => void;
+  onDisconnectCloudSync?: () => void;
 }
 
 type AuthMode = 'login' | 'request-otp' | 'verify-otp';
 
 export function LoginView({
   onAuthenticated,
+  onEmployeePasswordReset,
   employeeCredentialTokens = [],
   initialMode = 'login',
   initialMessage = null,
+  cloudSyncEmail = null,
+  onConnectCloudSync,
+  onDisconnectCloudSync,
 }: LoginViewProps) {
   const [roleTab, setRoleTab] = useState<'admin' | 'employee'>('admin');
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -49,6 +59,7 @@ export function LoginView({
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [otpChallenge, setOtpChallenge] = useState<string | undefined>(undefined);
   const [recoveryEmail, setRecoveryEmail] = useState('aman@dreamzservices.in');
+  const [otpRecipient, setOtpRecipient] = useState('');
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -132,7 +143,11 @@ export function LoginView({
       const res = await fetch('/api/auth/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          email: email.trim(),
+          role: roleTab,
+          credentialTokens: roleTab === 'employee' ? employeeCredentialTokens : undefined,
+        }),
       });
       const data = (await res.json()) as {
         ok: boolean;
@@ -147,13 +162,18 @@ export function LoginView({
         setError(data.error || 'Could not send OTP. Please try again.');
         return;
       }
-      if (data.recipient) setRecoveryEmail(data.recipient);
+      if (roleTab === 'admin' && data.recipient) {
+        setRecoveryEmail(data.recipient);
+      }
+      const nextRecipient =
+        data.recipient || (roleTab === 'employee' ? email.trim().toLowerCase() : recoveryEmail);
+      setOtpRecipient(nextRecipient);
       setOtpChallenge(data.otpChallenge);
       setEmailSent(Boolean(data.emailSent));
       setPreviewOtp(data.previewOtp || null);
       setCooldown(30);
       setMode('verify-otp');
-      setSuccessMsg(data.message || `OTP generated for ${data.recipient || recoveryEmail}.`);
+      setSuccessMsg(data.message || `OTP generated for ${nextRecipient}.`);
     } catch {
       setError('Unable to reach authentication server. Please try again.');
     } finally {
@@ -165,8 +185,9 @@ export function LoginView({
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters long.');
+    const minLen = roleTab === 'employee' ? 6 : 8;
+    if (newPassword.length < minLen) {
+      setError(`New password must be at least ${minLen} characters long.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -182,11 +203,16 @@ export function LoginView({
           email: email.trim(),
           otp: otp.trim(),
           newPassword,
+          role: roleTab,
           otpChallenge,
+          credentialTokens: roleTab === 'employee' ? employeeCredentialTokens : undefined,
         }),
       });
       const data = (await res.json()) as {
         ok: boolean;
+        email?: string;
+        empId?: string;
+        credentialToken?: string;
         message?: string;
         error?: string;
       };
@@ -194,12 +220,20 @@ export function LoginView({
         setError(data.error || 'Password reset failed.');
         return;
       }
+      if (roleTab === 'employee' && data.credentialToken) {
+        onEmployeePasswordReset?.(
+          data.email || email.trim().toLowerCase(),
+          data.credentialToken,
+          data.empId
+        );
+      }
       setPassword('');
       setOtp('');
       setNewPassword('');
       setConfirmPassword('');
       setPreviewOtp(null);
       setOtpChallenge(undefined);
+      setOtpRecipient('');
       setMode('login');
       setSuccessMsg(data.message || 'Password updated. Please sign in with your new password.');
     } catch {
@@ -274,7 +308,11 @@ export function LoginView({
 
         <div className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-variant">
           <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
-          <span>Password reset OTP verification routed exclusively to {recoveryEmail}</span>
+          <span>
+            {roleTab === 'admin'
+              ? `Admin password reset OTP routed exclusively to ${recoveryEmail}`
+              : 'Employee password reset OTP sent directly to your registered email'}
+          </span>
         </div>
       </div>
 
@@ -346,7 +384,9 @@ export function LoginView({
                   ? 'Operations Command'
                   : 'Employee Portal'
                 : mode === 'request-otp'
-                  ? 'Reset Admin Password'
+                  ? roleTab === 'admin'
+                    ? 'Reset Admin Password'
+                    : 'Reset Employee Password'
                   : 'Enter 6-Digit OTP'}
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -355,8 +395,10 @@ export function LoginView({
                   ? 'Enter your Admin ID and password to open the workspace.'
                   : 'Enter the email and password provided by your Admin to view your own records.'
                 : mode === 'request-otp'
-                  ? `A one-time verification code will be sent to ${recoveryEmail}.`
-                  : `Verify the 6-digit code issued for ${recoveryEmail} and choose a new password.`}
+                  ? roleTab === 'admin'
+                    ? `A one-time verification code will be sent to ${recoveryEmail}.`
+                    : 'A one-time verification code will be sent directly to your registered employee email.'
+                  : `Verify the 6-digit code sent to ${otpRecipient || (roleTab === 'admin' ? recoveryEmail : email)} and choose a new password.`}
             </p>
           </div>
 
@@ -423,19 +465,17 @@ export function LoginView({
               <label className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-label text-label-md text-light-on-surface">Password</span>
-                  {roleTab === 'admin' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode('request-otp');
-                        setError(null);
-                        setSuccessMsg(null);
-                      }}
-                      className="font-label text-label-sm text-light-primary hover:underline"
-                    >
-                      Reset Password?
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('request-otp');
+                      setError(null);
+                      setSuccessMsg(null);
+                    }}
+                    className="font-label text-label-sm text-light-primary hover:underline"
+                  >
+                    Reset Password?
+                  </button>
                 </div>
                 <div className="relative">
                   <Lock
@@ -465,7 +505,7 @@ export function LoginView({
               {roleTab === 'employee' && (
                 <div className="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    Use the email and password provided by your Admin. Need a password reset? Please contact your Admin.
+                    Use the email and password provided by your Admin. Forgot your password? Click <strong>Reset Password?</strong> above to receive an OTP on your email.
                   </p>
                 </div>
               )}
@@ -481,19 +521,47 @@ export function LoginView({
                     ? 'Sign In as Admin'
                     : 'Sign In to Employee Portal'}
               </button>
+
+              {onConnectCloudSync && (
+                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {cloudSyncEmail ? (
+                      <Cloud className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                    ) : (
+                      <CloudOff className="w-4 h-4 text-light-on-surface-variant shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="font-label text-label-sm text-light-on-surface-variant truncate">
+                      {cloudSyncEmail
+                        ? `Cloud Sync: ${cloudSyncEmail}`
+                        : 'Optional: Enable live cloud sync'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={cloudSyncEmail ? onDisconnectCloudSync : onConnectCloudSync}
+                    className="font-label text-label-sm text-light-primary hover:underline whitespace-nowrap shrink-0"
+                  >
+                    {cloudSyncEmail ? 'Disconnect' : 'Connect Google'}
+                  </button>
+                </div>
+              )}
             </form>
           )}
 
           {mode === 'request-otp' && (
             <form onSubmit={handleRequestOtp} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">Admin Account Email</span>
+                <span className="font-label text-label-md text-light-on-surface">
+                  {roleTab === 'admin' ? 'Admin Account Email' : 'Employee Account Email'}
+                </span>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@dreamzservices.in"
+                  placeholder={
+                    roleTab === 'admin' ? 'admin@dreamzservices.in' : 'employee@dreamzservices.in'
+                  }
                   className="w-full px-3 py-2.5 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
                 />
               </label>
@@ -501,8 +569,18 @@ export function LoginView({
               <div className="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex items-start gap-2.5">
                 <KeyRound className="w-4 h-4 text-light-secondary shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  For security, the 6-digit password reset OTP is always routed to{' '}
-                  <strong className="text-light-on-surface">{recoveryEmail}</strong>.
+                  {roleTab === 'admin' ? (
+                    <>
+                      For security, the 6-digit password reset OTP is always routed to{' '}
+                      <strong className="text-light-on-surface">{recoveryEmail}</strong>.
+                    </>
+                  ) : (
+                    <>
+                      A 6-digit password reset OTP will be sent from{' '}
+                      <strong className="text-light-on-surface">noreply@dreamzservices.in</strong>{' '}
+                      directly to your registered employee email.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -543,11 +621,11 @@ export function LoginView({
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     required
-                    minLength={8}
+                    minLength={roleTab === 'employee' ? 6 : 8}
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 characters"
+                    placeholder={`Minimum ${roleTab === 'employee' ? 6 : 8} characters`}
                     className="w-full pl-3 pr-10 py-2.5 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
                   />
                   <button
@@ -566,7 +644,7 @@ export function LoginView({
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   required
-                  minLength={8}
+                  minLength={roleTab === 'employee' ? 6 : 8}
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

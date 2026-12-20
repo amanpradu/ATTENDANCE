@@ -24,16 +24,20 @@ export function PayrollView({
       'dreamz-payroll-dec-2026.csv',
       [
         'Employee',
+        'Email',
+        'Mobile',
         'Role',
         'Working Days',
-        'Base Pay',
-        'Overtime',
-        'Allowance',
-        'Conveyance & Claims',
-        'Net Payable',
+        'Base Pay (₹)',
+        'Overtime (₹)',
+        'Allowance (₹)',
+        'Conveyance & Claims (₹)',
+        'Net Payable (₹)',
       ],
       employees.map((e) => [
         e.name,
+        e.email || '',
+        e.phone || '',
         e.role,
         e.workingDays,
         e.basePay.toFixed(2),
@@ -52,7 +56,7 @@ export function PayrollView({
         <article className="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant">
-              Dec 2026 Total Cycle (48 staff)
+              Dec 2026 Total Cycle ({employees.length} staff)
             </span>
             <Wallet className="w-[18px] h-[18px] text-success" aria-hidden="true" />
           </div>
@@ -153,7 +157,7 @@ export function PayrollView({
                     colSpan={6}
                     className="py-8 px-4 text-center font-body text-body-md text-light-on-surface-variant"
                   >
-                    No employees added yet. Add employees in Admin Overview to calculate payroll.
+                    No employees added yet. Add employees in the Employees section to calculate payroll.
                   </td>
                 </tr>
               ) : (

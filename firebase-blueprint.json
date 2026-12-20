@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized administrator marker record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Field or office employee profile, conveyance rate, payroll summary, and bounded task list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "credentialToken": { "type": "string", "maxLength": 2048 },
+        "initials": { "type": "string", "maxLength": 8 },
+        "avatarTone": { "type": "string", "enum": ["secondary", "warning", "error", "neutral"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleShort": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "maxLength": 200 },
+        "territory": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["on-duty", "late", "on-leave", "geo-mismatch"] },
+        "statusLabel": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "enum": ["Field Staff", "Courier Rider", "Office / Hub Staff"] },
+        "conveyance": { "type": "string", "maxLength": 80 },
+        "rate": { "type": "number" },
+        "badge": { "type": "string", "maxLength": 60 },
+        "checkinLine": { "type": "string", "maxLength": 80 },
+        "lockLine": { "type": "string", "maxLength": 120 },
+        "conveyanceTotal": { "type": "number" },
+        "coords": { "type": "string", "maxLength": 120 },
+        "ping": { "type": "string", "maxLength": 80 },
+        "distanceKm": { "type": "number" },
+        "battery": { "type": "string", "maxLength": 24 },
+        "signal": { "type": "string", "maxLength": 24 },
+        "checkinDetail": { "type": "string", "maxLength": 80 },
+        "zone": { "type": "string", "maxLength": 120 },
+        "expenseSummary": { "type": "string", "maxLength": 120 },
+        "expenseNote": { "type": "string", "maxLength": 200 },
+        "basePay": { "type": "number" },
+        "overtimePay": { "type": "number" },
+        "allowance": { "type": "number" },
+        "reimb": { "type": "number" },
+        "netPay": { "type": "number" },
+        "workingDays": { "type": "string", "maxLength": 60 },
+        "pinX": { "type": "number" },
+        "pinY": { "type": "number" },
+        "routePath": { "type": "string", "maxLength": 500 },
+        "gpsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "territory", "status", "category", "rate", "basePay", "netPay", "gpsEnabled", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave request with approval status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "empName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "enum": ["Sick", "Casual", "Emergency"] },
+        "dateRange": { "type": "string", "maxLength": 100 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "retroactive": { "type": "boolean" },
+        "retroLabel": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "empEmail", "empName", "title", "type", "dateRange", "details", "status", "updatedAt"]
+    },
+    "PastAttendanceRequest": {
+      "title": "PastAttendanceRequest",
+      "description": "Manual past-day attendance correction request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "empName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 40 },
+        "window": { "type": "string", "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "empEmail", "empName", "title", "date", "window", "reason", "status", "updatedAt"]
+    },
+    "ExpenseClaim": {
+      "title": "ExpenseClaim",
+      "description": "Employee expense reimbursement claim in INR.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "empName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Fuel & Tolls", "Meals & Parking", "Lodging", "Maintenance"] },
+        "details": { "type": "string", "maxLength": 1000 },
+        "receiptCode": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "uploadedFile": { "type": "string", "maxLength": 255 },
+        "date": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "empEmail", "empName", "title", "category", "details", "receiptCode", "amount", "date", "status", "updatedAt"]
+    },
+    "Shipment": {
+      "title": "Shipment",
+      "description": "Scheduled pickup or delivery assigned to an employee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "enum": ["Pickup", "Delivery"] },
+        "client": { "type": "string", "maxLength": 160 },
+        "hub": { "type": "string", "maxLength": 160 },
+        "empId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "empName": { "type": "string", "maxLength": 120 },
+        "scheduledTime": { "type": "string", "maxLength": 40 },
+        "weightKg": { "type": "number" },
+        "coldChain": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["Standard", "Urgent"] },
+        "status": { "type": "string", "enum": ["Booked", "Dispatched", "In Transit", "Delivered"] },
+        "manifestFile": { "type": "string", "maxLength": 255 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "type", "client", "hub", "empId", "empEmail", "empName", "scheduledTime", "weightKg", "coldChain", "priority", "status", "updatedAt"]
+    },
+    "SubUser": {
+      "title": "SubUser",
+      "description": "Admin-managed sub-user permission profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "initials": { "type": "string", "maxLength": 8 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "territory": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "lastActive": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "roleTitle", "territory", "active", "updatedAt"]
+    },
+    "PayrollRun": {
+      "title": "PayrollRun",
+      "description": "Historical payroll batch record in INR.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycle": { "type": "string", "maxLength": 80 },
+        "runAt": { "type": "string", "maxLength": 80 },
+        "employeeCount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Queued", "Processed"] },
+        "initiatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "cycle", "runAt", "employeeCount", "totalAmount", "status", "initiatedBy", "updatedAt"]
+    },
+    "GpsAlert": {
+      "title": "GpsAlert",
+      "description": "Singleton GPS-disabled guardrail banner state.",
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "empId": { "type": "string", "maxLength": 128 },
+        "empEmail": { "type": "string", "maxLength": 200 },
+        "empName": { "type": "string", "maxLength": 120 },
+        "territory": { "type": "string", "maxLength": 80 },
+        "time": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visible", "empId", "empName", "territory", "time", "message", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Admin role records keyed by Firebase Auth UID."
+    },
+    "/employees/{empId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employee profiles, rates, payroll summary, and bounded tasks."
+    },
+    "/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Employee leave requests scoped to owner email and Admin."
+    },
+    "/pastAttendance/{reqId}": {
+      "schema": { "$ref": "#/entities/PastAttendanceRequest" },
+      "description": "Manual past-day attendance correction requests."
+    },
+    "/expenses/{claimId}": {
+      "schema": { "$ref": "#/entities/ExpenseClaim" },
+      "description": "Employee expense claims in INR."
+    },
+    "/shipments/{shipmentId}": {
+      "schema": { "$ref": "#/entities/Shipment" },
+      "description": "Scheduled shipments assigned to field reps."
+    },
+    "/subUsers/{subUserId}": {
+      "schema": { "$ref": "#/entities/SubUser" },
+      "description": "Admin-only sub-user permissions."
+    },
+    "/payrollRuns/{runId}": {
+      "schema": { "$ref": "#/entities/PayrollRun" },
+      "description": "Admin-only payroll batch runs."
+    },
+    "/meta/gpsAlert": {
+      "schema": { "$ref": "#/entities/GpsAlert" },
+      "description": "Singleton GPS-disabled guardrail alert state."
+    }
+  }
+}

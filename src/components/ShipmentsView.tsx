@@ -63,7 +63,7 @@ export function ShipmentsView({
       <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
         <h2 className="font-headline text-headline-md text-light-on-surface">No Field Reps to Assign</h2>
         <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-          Add your first employee from Admin Overview to start booking and dispatching shipments.
+          Add your first employee from the Employees section to start booking and dispatching shipments.
         </p>
       </div>
     );

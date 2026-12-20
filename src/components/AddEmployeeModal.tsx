@@ -1,12 +1,30 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, Eye, EyeOff, KeyRound, Mail, UserPlus, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
+  MessageSquare,
+  Phone,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import type { ConveyanceType, Employee, EmployeeCategory } from '../types/ops';
 import { getInitials } from '../utils/format';
+
+export interface NotifyOptions {
+  sendEmail: boolean;
+}
 
 interface AddEmployeeModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (employee: Employee, password: string) => Promise<{ ok: boolean; error?: string }>;
+  onAdd: (
+    employee: Employee,
+    password: string,
+    notify: NotifyOptions
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const PIN_POSITIONS = [
@@ -20,9 +38,11 @@ const PIN_POSITIONS = [
 
 export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps) {
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [tempPassword, setTempPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [roleTitle, setRoleTitle] = useState('Field Representative');
   const [territory, setTerritory] = useState('North');
   const [category, setCategory] = useState<EmployeeCategory>('Field Staff');
@@ -39,6 +59,11 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
     e.preventDefault();
     setError(null);
     if (!name.trim()) return;
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setError('Please enter a valid 10-digit mobile number (e.g. 9876543210 or +919876543210).');
+      return;
+    }
     if (!loginEmail.trim()) {
       setError('Please enter a login email for the employee portal.');
       return;
@@ -54,6 +79,7 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
     const pin = PIN_POSITIONS[Math.floor(Math.random() * PIN_POSITIONS.length)];
     const netPay = Number((numericBase + numericAllowance).toFixed(2));
     const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
     const trimmedEmail = loginEmail.trim().toLowerCase();
     const trimmedRole = roleTitle.trim() || 'Field Staff';
     const trimmedTerritory = territory.trim() || 'Central';
@@ -61,6 +87,7 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
     const newEmployee: Employee = {
       id: `emp-${Date.now()}`,
       email: trimmedEmail,
+      phone: trimmedPhone,
       initials: getInitials(trimmedName),
       avatarTone: 'secondary',
       name: trimmedName,
@@ -106,14 +133,18 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
 
     setSubmitting(true);
     try {
-      const result = await onAdd(newEmployee, tempPassword);
+      const result = await onAdd(newEmployee, tempPassword, {
+        sendEmail,
+      });
       if (!result.ok) {
         setError(result.error || 'Could not register employee login credentials.');
         return;
       }
       setName('');
+      setPhone('');
       setLoginEmail('');
       setTempPassword('');
+      setSendEmail(true);
       setRoleTitle('Field Representative');
       setTerritory('North');
       setRate('3.50');
@@ -281,9 +312,33 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
             <div className="flex items-center gap-1.5">
               <KeyRound className="w-4 h-4 text-light-secondary" aria-hidden="true" />
               <span className="font-title text-title-md text-light-on-surface">
-                Employee Portal Login
+                Employee Portal Login &amp; Onboarding Alerts
               </span>
             </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">
+                Mobile Number
+              </span>
+              <div className="relative">
+                <Phone
+                  className="w-3.5 h-3.5 text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210 or +919876543210"
+                  className="w-full pl-8 pr-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                />
+              </div>
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                10-digit Indian numbers automatically format with +91.
+              </span>
+            </label>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-light-on-surface">Login Email</span>
@@ -328,9 +383,19 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
                 </div>
               </label>
             </div>
-            <p className="font-label text-label-sm text-light-on-surface-variant">
-              Share these credentials with the employee so they can access only their own data.
-            </p>
+
+            <div className="pt-1 border-t border-light-outline-variant flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label className="inline-flex items-center gap-2 font-label text-label-sm text-light-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendEmail}
+                  onChange={(e) => setSendEmail(e.target.checked)}
+                  className="accent-light-primary w-3.5 h-3.5"
+                />
+                <MessageSquare className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
+                <span>Send login confirmation email to the employee</span>
+              </label>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-light-outline-variant">

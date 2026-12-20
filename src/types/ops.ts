@@ -1,5 +1,6 @@
 export type NavSection =
   | 'overview'
+  | 'employees'
   | 'permissions'
   | 'shipments'
   | 'checkin'
@@ -39,6 +40,7 @@ export interface FieldTask {
 export interface Employee {
   id: string;
   email?: string;
+  phone?: string;
   credentialToken?: string;
   initials: string;
   avatarTone: 'secondary' | 'warning' | 'error' | 'neutral';
@@ -88,6 +90,7 @@ export type ApprovalStatus = 'pending' | 'approved' | 'declined';
 export interface LeaveRequest {
   id: string;
   empId: string;
+  empEmail?: string;
   empName: string;
   title: string;
   type: 'Sick' | 'Casual' | 'Emergency';
@@ -101,6 +104,7 @@ export interface LeaveRequest {
 export interface PastAttendanceRequest {
   id: string;
   empId: string;
+  empEmail?: string;
   empName: string;
   title: string;
   date: string;
@@ -112,6 +116,7 @@ export interface PastAttendanceRequest {
 export interface ExpenseClaim {
   id: string;
   empId: string;
+  empEmail?: string;
   empName: string;
   title: string;
   category: 'Fuel & Tolls' | 'Meals & Parking' | 'Lodging' | 'Maintenance';
@@ -151,6 +156,7 @@ export interface Shipment {
   client: string;
   hub: string;
   empId: string;
+  empEmail?: string;
   empName: string;
   scheduledTime: string;
   weightKg: number;
@@ -173,6 +179,7 @@ export interface PayrollRun {
 export interface GpsAlert {
   visible: boolean;
   empId: string;
+  empEmail?: string;
   empName: string;
   territory: string;
   time: string;
@@ -188,4 +195,16 @@ export interface OpsState {
   shipments: Shipment[];
   payrollRuns: PayrollRun[];
   gpsAlert: GpsAlert;
+}
+
+export interface OnboardingNotificationChannel {
+  sent: boolean;
+  provider: 'resend' | 'none';
+  message: string;
+}
+
+export interface OnboardingNotifications {
+  phoneNormalized: string;
+  email: OnboardingNotificationChannel;
+  messagePreview: string;
 }
