@@ -1,0 +1,1509 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dreamz Services — Operations Command</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="7b411933cfb8d7e3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#96286E',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'light-primary': '#C2410C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE7',
+        'light-on-primary-container': '#7F2B00',
+        'light-secondary': '#96286E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFECF2',
+        'light-on-secondary-container': '#610044',
+        'light-tertiary': '#005DA8',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EBF1FF',
+        'light-on-tertiary-container': '#00315D',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#FDFAF7',
+        'light-on-background': '#1B1410',
+        'light-surface': '#FDFAF7',
+        'light-surface-dim': '#F5EBE3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FAF4EF',
+        'light-surface-container': '#F3E9E0',
+        'light-surface-container-high': '#EBDCD0',
+        'light-surface-container-highest': '#DFCCC0',
+        'light-on-surface': '#1B1410',
+        'light-surface-variant': '#EBDCD0',
+        'light-on-surface-variant': '#5A4B42',
+        'light-outline': '#1B1410',
+        'light-outline-variant': '#E5D9CF',
+        'light-inverse-surface': '#1B1410',
+        'light-inverse-on-surface': '#FDFAF7',
+        'light-inverse-primary': '#FFB599',
+        'dark-primary': '#FFB599',
+        'dark-on-primary': '#5A1C00',
+        'dark-primary-container': '#9A3412',
+        'dark-on-primary-container': '#FFEDE7',
+        'dark-secondary': '#FFAFD7',
+        'dark-on-secondary': '#610044',
+        'dark-secondary-container': '#83165E',
+        'dark-on-secondary-container': '#FFECF2',
+        'dark-tertiary': '#A4C9FF',
+        'dark-on-tertiary': '#00315D',
+        'dark-tertiary-container': '#004883',
+        'dark-on-tertiary-container': '#D4E3FF',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#1D100B',
+        'dark-on-background': '#F8DDD4',
+        'dark-surface': '#1D100B',
+        'dark-surface-dim': '#170B07',
+        'dark-surface-bright': '#2B1C17',
+        'dark-surface-container-lowest': '#170B07',
+        'dark-surface-container-low': '#261813',
+        'dark-surface-container': '#2B1C17',
+        'dark-surface-container-high': '#362621',
+        'dark-surface-container-highest': '#42312B',
+        'dark-on-surface': '#F8DDD4',
+        'dark-surface-variant': '#5A4138',
+        'dark-on-surface-variant': '#E2BFB2',
+        'dark-outline': '#A98A7E',
+        'dark-outline-variant': '#5A4138',
+        'dark-inverse-surface': '#F8DDD4',
+        'dark-inverse-on-surface': '#1B1410',
+        'dark-inverse-primary': '#C2410C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '28px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Persistent Left Sidebar (240px on desktop) -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant lg:min-h-screen flex flex-col justify-between">
+      <div class="p-5 flex flex-col gap-6">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-col gap-1">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBNosmWZl2bqaNFETPOF5KlkV_CwZ0_ZyGN00AtcJzqCsSJU07xk9GZW15w1cHthVnkR5fNvRQAwplWmBVpfw52Dcim8rPDww9ArbaTP-S-11HkFMReppJDf_reoeG282zHP2vTnez47lmafQZiHm94HG9R16BJqx2m2dGPWbNciEvnTE7jDvbvbHGjC6GEjyaOQsTDuOAOsyxp2FlLfaNEq9vCEv5RSwbI1BN7GfuUuyDuF_c" alt="Dreamz Services" class="h-8 w-auto object-contain object-left" data-stitch-original-src="750ab1a5ecf4909d===../../images/dreamz-logo.png">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Field Ops &amp; Payroll</span>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm border border-light-outline-variant text-light-on-surface" aria-label="Toggle navigation">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav id="primary-nav" aria-label="Main navigation" class="hidden lg:flex flex-col gap-1">
+          <span class="px-3 pt-1 pb-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Admin Panel</span>
+          <a href="../operations-dashboard/OperationsDashboard.html" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm bg-light-primary-container text-light-on-primary-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg">Admin Overview</span>
+            </span>
+          </a>
+          <a href="../admin-permissions/AdminPermissions.html" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+              <span data-design-text-token="label-lg">Sub-Users &amp; Access</span>
+            </span>
+          </a>
+          <a href="../shipment-booking/ShipmentBooking.html" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span>
+              <span data-design-text-token="label-lg">Shipment Booking</span>
+            </span>
+          </a>
+
+          <div class="my-2 border-t border-light-outline-variant"></div>
+          <span class="px-3 pt-1 pb-1 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Employee Panel</span>
+
+          <a href="../field-checkin/FieldCheckIn.html" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fingerprint</span>
+              <span data-design-text-token="label-lg">Check-In &amp; Odometer</span>
+            </span>
+          </a>
+          <a href="#live-gps" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">my_location</span>
+              <span data-design-text-token="label-lg">Live GPS</span>
+            </span>
+            <span class="w-2 h-2 rounded-full bg-light-secondary" aria-label="42 active"></span>
+          </a>
+          <a href="#attendance-leaves" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_available</span>
+              <span data-design-text-token="label-lg">Attendance &amp; Leaves</span>
+            </span>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" id="nav-leave-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">3</span>
+            </span>
+          </a>
+          <a href="#expenses" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="label-lg">Expenses</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" id="nav-expense-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-surface-container-high text-light-on-surface font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">4</span>
+            </span>
+          </a>
+          <a href="#salary-payroll" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+              <span data-design-text-token="label-lg">Salary &amp; Payroll</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Supervisor Profile Footer -->
+      <div class="hidden lg:flex items-center gap-3 p-4 border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-md shrink-0">
+          AV
+        </div>
+        <div class="min-w-0">
+          <p class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Ananya Verma</p>
+          <p class="font-label text-label-sm text-light-on-surface-variant truncate" data-design-text-token="label-sm">Regional Ops Lead</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Command Bar -->
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex flex-col gap-0.5">
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Operations Command</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            Dec 20, 2026 · Metro West &amp; North Pharma Territories · Cycle Dec 1–31
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" id="employee-search" placeholder="Search rep or territory..." aria-label="Search employee or territory" class="pl-8 pr-3 py-1.5 w-56 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </div>
+
+          <button type="button" id="sim-gps-alert-btn" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-error-container border border-light-error text-light-on-error-container font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-light-error" aria-hidden="true">location_off</span>
+            <span data-design-text-token="label-lg">GPS Guardrail Alert</span>
+          </button>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="open-task-modal-btn" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">add_task</span>
+            <span data-design-text-token="label-lg">Assign Task</span>
+          </button>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="export-btn" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Export Attendance</span>
+          </button>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" id="run-payroll-btn" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Run Payroll</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Admin GPS-Disabled Guardrail Notification Banner -->
+      <div id="admin-gps-alert-banner" class="mx-6 mt-4 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+        <div class="flex items-start sm:items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-light-error shrink-0" aria-hidden="true">notification_important</span>
+          <div>
+            <p class="font-title text-title-md" id="admin-gps-alert-title">Device GPS Off Alert · David Okafor (South Industrial)</p>
+            <p class="font-body text-body-md" id="admin-gps-alert-desc">Employee disabled device GPS at 09:05. Employee App is automatically locked until location is re-enabled.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="ping-gps-emp-btn" class="px-3 py-1.5 rounded-sm bg-light-error text-light-on-primary font-label text-label-sm hover:opacity-90">Send Re-Enable Prompt</button>
+          <button type="button" id="dismiss-gps-alert-btn" class="px-2.5 py-1.5 rounded-sm border border-light-error text-light-on-error-container font-label text-label-sm hover:bg-light-surface-container-lowest">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Feedback Toast Banner (hidden by default) -->
+      <div id="action-toast" hidden class="mx-6 mt-4 px-4 py-2.5 rounded-sm bg-success-container border border-success text-on-success-container flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span id="action-toast-text" class="font-label text-label-md" data-design-text-token="label-md">Action completed.</span>
+        </div>
+        <button type="button" id="close-toast" class="font-label text-label-sm underline">Dismiss</button>
+      </div>
+
+      <!-- Main Operational Content -->
+      <main class="p-6 flex flex-col gap-6">
+
+        <!-- Top 4-Metric Operational Pulse -->
+        <section aria-label="Operational summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">On-Duty Field Staff</h2>
+              <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">where_to_vote</span>
+            </header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">42 / 48</span>
+              <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">87.5% verified</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Pending Leave Requests</h2>
+              <span class="material-symbols-outlined text-[18px] text-warning" aria-hidden="true">event_busy</span>
+            </header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="kpi-leaves" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">3</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2 sick · 1 casual</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Open Expense Claims</h2>
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">local_gas_station</span>
+            </header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="kpi-expenses" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">$1,248.50</span>
+              <span id="kpi-expense-count" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums min-w-0" data-design-text-token="mono-sm">4 pending</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Dec Payroll Accrued</h2>
+              <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">account_balance_wallet</span>
+            </header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">$148,920</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Payout Dec 31</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Split-Screen Workspace: Left (7 cols) Ledger & Approvals | Right (5 cols) Live GPS & Salary Inspector -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+          <!-- Left Column: Workforce Ledger + Approvals Queue -->
+          <div class="xl:col-span-7 flex flex-col gap-6">
+
+            <!-- Workforce Attendance, GPS & Salary Ledger -->
+            <section class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Field Workforce Ledger</h2>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Select a rep to inspect live GPS route, expenses, and salary breakdown.</p>
+                </div>
+
+                <!-- Live Status Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+                  <button type="button" data-filter="all" class="filter-pill px-2.5 py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change">All (6)</button>
+                  <button type="button" data-filter="on-duty" class="filter-pill px-2.5 py-1 rounded-sm bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">On Duty</button>
+                  <button type="button" data-filter="late" class="filter-pill px-2.5 py-1 rounded-sm bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">Late</button>
+                  <button type="button" data-filter="on-leave" class="filter-pill px-2.5 py-1 rounded-sm bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">On Leave</button>
+                  <button type="button" data-filter="geo-mismatch" class="filter-pill px-2.5 py-1 rounded-sm bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">Geo-Alert</button>
+                </div>
+              </div>
+
+              <!-- COMPONENT: table-interactive -->
+              <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                      <th scope="col" class="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant">
+                        <span data-design-text-token="label-md">Employee</span>
+                      </th>
+                      <th scope="col" class="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant">
+                        <span data-design-text-token="label-md">Status</span>
+                      </th>
+                      <th scope="col" class="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant">
+                        <span data-design-text-token="label-md">Check-In (24h) &amp; Lock</span>
+                      </th>
+                      <th scope="col" class="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
+                        <span data-design-text-token="label-md">Conveyance</span>
+                      </th>
+                      <th scope="col" class="py-3 px-2.5 font-label text-label-md text-light-on-surface-variant text-right">
+                        <span data-design-text-token="label-md">Accrued Pay</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="workforce-tbody" class="divide-y divide-light-outline-variant">
+                    <tr data-emp-id="priya" data-status="on-duty" aria-selected="true" class="emp-row bg-light-primary-container/50 hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-sm shrink-0">PN</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Priya Nair</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sr. Pharma Rep · North</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">On Duty</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums block" data-design-text-token="mono-sm">08:52 · +1.5h OT</span>
+                        <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Face Verified · Locked Zone</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$84.50</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$3,487.50</span>
+                      </td>
+                    </tr>
+
+                    <tr data-emp-id="marcus" data-status="late" class="emp-row hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-label text-label-sm shrink-0">MC</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Marcus Chen</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">FMCG Territory · West</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">Late Check-In</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums block" data-design-text-token="mono-sm">09:24 · 0.0h OT</span>
+                        <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Face Verified · Locked Zone</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$42.00</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$3,180.00</span>
+                      </td>
+                    </tr>
+
+                    <tr data-emp-id="elena" data-status="on-duty" class="emp-row hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-sm shrink-0">ER</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Elena Rostova</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Field Auditor · Central</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">On Duty</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums block" data-design-text-token="mono-sm">08:41 · +2.0h OT</span>
+                        <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Face Verified · Locked Zone</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$118.00</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$3,740.00</span>
+                      </td>
+                    </tr>
+
+                    <tr data-emp-id="david" data-status="geo-mismatch" class="emp-row hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center font-label text-label-sm shrink-0">DO</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">David Okafor</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Route Rep · South</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-light-error" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">Blocked</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums block" data-design-text-token="mono-sm">Attempt 09:05</span>
+                        <span class="font-label text-label-sm text-light-error" data-design-text-token="label-sm">Outside Locked Zone (1.4 km)</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$64.00</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$2,940.00</span>
+                      </td>
+                    </tr>
+
+                    <tr data-emp-id="sofia" data-status="on-leave" class="emp-row hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center font-label text-label-sm shrink-0">SM</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Sofia Martinez</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Pharma Rep · East</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">On Leave</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums block" data-design-text-token="mono-sm">—</span>
+                        <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Approved Casual Leave</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">$0.00</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$3,100.00</span>
+                      </td>
+                    </tr>
+
+                    <tr data-emp-id="liam" data-status="on-duty" class="emp-row hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                      <td class="py-3.5 px-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-sm shrink-0">LK</span>
+                          <div>
+                            <span class="font-title text-title-md text-light-on-surface block" data-design-text-token="title-md">Liam Kowalski</span>
+                            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Service Tech · North</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
+                          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                          <span data-design-text-token="label-sm">On Duty</span>
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-2.5">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums block" data-design-text-token="mono-sm">18:10 · +1.0h OT</span>
+                        <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Face Verified · Locked Zone</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$156.00</span>
+                      </td>
+                      <td class="py-3.5 px-2.5 text-right">
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">$3,555.00</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Pending Approvals Queue (Leaves & Expenses) -->
+            <section class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-light-outline-variant pb-3">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Pending Approvals</h2>
+                <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Approval queues">
+                  <button type="button" role="tab" aria-selected="true" data-tab="leaves" class="approval-tab px-3 py-1.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label text-label-md">Leave Requests (<span id="tab-leave-count">4</span>)</button>
+                  <button type="button" role="tab" aria-selected="false" data-tab="past-attendance" class="approval-tab px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md">Past Attendance (<span id="tab-past-att-count">2</span>)</button>
+                  <button type="button" role="tab" aria-selected="false" data-tab="expenses" class="approval-tab px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md">Expense Claims (<span id="tab-expense-count">4</span>)</button>
+                </div>
+              </div>
+
+              <!-- Leaves Panel -->
+              <div id="panel-leaves" class="flex flex-col divide-y divide-light-outline-variant">
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                      <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Priya Nair · Past-Day Emergency Leave</p>
+                      <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Retroactive · Dec 16</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Dec 16, 2026 · Family medical emergency (applied after date)</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="leave" data-label="Priya Nair past-day emergency leave">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="leave" data-label="Priya Nair past-day emergency leave">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Marcus Chen · 2 Days Sick Leave</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Dec 22 – Dec 23, 2026 · Balance: 6 days remaining</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="leave" data-label="Marcus Chen leave">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="leave" data-label="Marcus Chen leave">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">David Okafor · 1 Day Casual Leave</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Dec 24, 2026 · Balance: 4 days remaining</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="leave" data-label="David Okafor leave">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="leave" data-label="David Okafor leave">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Elena Rostova · 1 Day Sick Leave</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Dec 28, 2026 · Balance: 8 days remaining</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="leave" data-label="Elena Rostova leave">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="leave" data-label="Elena Rostova leave">Approve</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Past-Day Manual Attendance Panel (hidden initially) -->
+              <div id="panel-past-attendance" hidden class="flex flex-col divide-y divide-light-outline-variant">
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                      <p class="font-title text-title-md text-light-on-surface">Priya Nair · Dec 18, 2026 (08:55 – 18:10)</p>
+                      <span class="px-2 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Admin / Authorized Approver</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Forgot to mark attendance on-site · Manual entry submitted</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="past-att" data-label="Priya Nair Dec 18 past attendance">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="past-att" data-label="Priya Nair Dec 18 past attendance">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                      <p class="font-title text-title-md text-light-on-surface">Marcus Chen · Dec 17, 2026 (09:10 – 17:45)</p>
+                      <span class="px-2 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Admin / Authorized Approver</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Missed check-out alert · Manual correction submitted</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="past-att" data-label="Marcus Chen Dec 17 past attendance">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="past-att" data-label="Marcus Chen Dec 17 past attendance">Approve</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Expenses Panel (hidden initially) -->
+              <div id="panel-expenses" hidden class="flex flex-col divide-y divide-light-outline-variant">
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Priya Nair · Fuel &amp; Highway Tolls</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">44.2 km logged · Receipt #VF-8841 attached</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums">$84.50</span>
+                    <label class="px-2.5 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low cursor-pointer">
+                      <span>Upload Receipt</span>
+                      <input type="file" accept="image/*,.pdf" class="sr-only admin-expense-upload" data-label="Priya Nair expense">
+                    </label>
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="expense" data-label="Priya Nair expense">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="expense" data-label="Priya Nair expense">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Elena Rostova · Client Audit Meals &amp; Parking</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Central Zone · Receipt #VF-8839 attached</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums">$118.00</span>
+                    <label class="px-2.5 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low cursor-pointer">
+                      <span>Upload Receipt</span>
+                      <input type="file" accept="image/*,.pdf" class="sr-only admin-expense-upload" data-label="Elena Rostova expense">
+                    </label>
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="expense" data-label="Elena Rostova expense">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="expense" data-label="Elena Rostova expense">Approve</button>
+                  </div>
+                </div>
+
+                <div class="approval-item py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Liam Kowalski · Overnight Lodging</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Harbor Cold Storage Maintenance · Receipt #VF-8832</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums">$156.00</span>
+                    <label class="px-2.5 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low cursor-pointer">
+                      <span>Upload Receipt</span>
+                      <input type="file" accept="image/*,.pdf" class="sr-only admin-expense-upload" data-label="Liam Kowalski expense">
+                    </label>
+                    <button type="button" class="decline-btn px-3 py-1.5 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low" data-kind="expense" data-label="Liam Kowalski expense">Decline</button>
+                    <button type="button" class="approve-btn px-3 py-1.5 rounded-sm bg-success-container text-on-success-container font-label text-label-md hover:opacity-90" data-kind="expense" data-label="Liam Kowalski expense">Approve</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Contextual Live GPS & Employee Salary Inspector -->
+          <aside class="xl:col-span-5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-5" aria-label="Employee GPS and Salary Inspector">
+
+            <!-- Selected Employee Header -->
+            <div class="flex items-start justify-between gap-3 border-b border-light-outline-variant pb-4">
+              <div>
+                <span class="font-label text-label-sm text-light-secondary block mb-1" data-design-text-token="label-sm">Live GPS &amp; Payroll Inspector</span>
+                <h2 id="insp-name" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Priya Nair</h2>
+                <p id="insp-role" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sr. Pharma Rep · North Territory Beat</p>
+              </div>
+              <span id="insp-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-success-container text-on-success-container font-label text-label-sm shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Geo-Verified</span>
+              </span>
+            </div>
+
+            <!-- Live GPS Territory Map (Clean Operational SVG Map) -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
+              <div class="px-3.5 py-2 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" id="insp-coords">34.0522° N, 118.2437° W</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant" id="insp-ping">Updated 2m ago</span>
+              </div>
+
+              <div class="relative w-full h-52 bg-light-surface-dim">
+                <svg viewBox="0 0 420 200" class="w-full h-full block" role="img" aria-label="Live employee GPS territory map">
+                  <!-- Subtle Map Grid & Roads -->
+                  <rect width="420" height="200" fill="#FAF4EF"></rect>
+                  <path d="M0 45 H420 M0 105 H420 M0 160 H420 M75 0 V200 M185 0 V200 M310 0 V200" stroke="#E5D9CF" stroke-width="1.5"></path>
+                  <path d="M20 180 Q 140 120 220 105 T 390 40" fill="none" stroke="#DFCCC0" stroke-width="6" stroke-linecap="round"></path>
+                  <path d="M40 25 L 185 105 L 330 165" fill="none" stroke="#EBDCD0" stroke-width="4"></path>
+
+                  <!-- Geo-Fence Perimeter Circle -->
+                  <circle id="map-geofence" cx="215" cy="96" r="46" fill="#96286E" fill-opacity="0.08" stroke="#96286E" stroke-width="1.5" stroke-dasharray="4 3"></circle>
+
+                  <!-- Active Beat Route Polyline -->
+                  <path id="map-route" d="M85 148 L145 122 L185 105 L215 96" fill="none" stroke="#96286E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+                  <!-- Secondary Team Pins -->
+                  <circle cx="110" cy="62" r="5" fill="#5A4B42" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                  <circle cx="325" cy="138" r="5" fill="#5A4B42" stroke="#FFFFFF" stroke-width="1.5"></circle>
+
+                  <!-- Active Selected Employee Pin -->
+                  <g id="map-active-pin" transform="translate(215, 96)">
+                    <circle cx="0" cy="0" r="14" fill="#C2410C" fill-opacity="0.18"></circle>
+                    <circle cx="0" cy="0" r="7" fill="#C2410C" stroke="#FFFFFF" stroke-width="2"></circle>
+                  </g>
+                </svg>
+
+                <!-- Floating Telemetry Strip -->
+                <div class="absolute bottom-2.5 left-2.5 right-2.5 px-3 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[15px] text-light-secondary" aria-hidden="true">route</span>
+                    <span id="insp-distance" class="font-mono text-mono-sm text-light-on-surface tabular-nums">38.4 km today</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="flex items-center gap-1 font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                      <span class="material-symbols-outlined text-[14px] text-success" aria-hidden="true">battery_5_bar</span>
+                      <span id="insp-battery">82%</span>
+                    </span>
+                    <span class="flex items-center gap-1 font-mono text-mono-sm text-light-on-surface-variant">
+                      <span class="material-symbols-outlined text-[14px] text-light-secondary" aria-hidden="true">signal_cellular_alt</span>
+                      <span>4G</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Attendance (24h + Face/Lock) & Odometer/Conveyance Quick Details -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block mb-1" data-design-text-token="label-sm">24h Check-In &amp; Lock</span>
+                <span id="insp-checkin" class="font-mono text-mono-md text-light-on-surface tabular-nums block" data-design-text-token="mono-md">08:52 (+1.5h OT)</span>
+                <span id="insp-zone" class="font-label text-label-sm text-success block mt-0.5" data-design-text-token="label-sm">Face OK · Metro Pharma Hub</span>
+              </div>
+              <div class="p-3.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block mb-1" data-design-text-token="label-sm">Odometer &amp; Conveyance</span>
+                <span id="insp-expense" class="font-mono text-mono-md text-light-on-surface tabular-nums block" data-design-text-token="mono-md">41,280 → 41,318 km</span>
+                <span id="insp-expense-note" class="font-label text-label-sm text-light-on-surface-variant block mt-0.5" data-design-text-token="label-sm">Photo + Manual · $0.45/km ($17.10)</span>
+              </div>
+            </div>
+
+            <!-- Employee Category & Fixed Petrol/km Rate (Admin & Authorized Sub-User) -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Category &amp; Fixed Petrol/km Rate</h3>
+                <span class="px-2 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Admin / Authorized Sub-User</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Employee Category</span>
+                  <select id="insp-category-select" class="px-2.5 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                    <option value="Field Staff">Field Staff (Odometer Mandatory)</option>
+                    <option value="Courier Rider">Courier Rider (Odometer Mandatory)</option>
+                    <option value="Office / Hub Staff">Office / Hub Staff (No Odometer)</option>
+                  </select>
+                </label>
+
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Conveyance Type</span>
+                  <select id="insp-conveyance-select" class="px-2.5 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                    <option value="Petrol Two-Wheeler">Petrol Two-Wheeler</option>
+                    <option value="Petrol Scooter">Petrol Scooter</option>
+                    <option value="Four-Wheeler / Van">Four-Wheeler / Van</option>
+                    <option value="Electric Two-Wheeler">Electric Two-Wheeler</option>
+                    <option value="Public Transit / Fixed">Public Transit / Fixed</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap items-end justify-between gap-3 pt-1">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Fixed Petrol / Conveyance Rate ($/km)</span>
+                  <input id="insp-rate-input" type="number" step="0.05" min="0" value="0.45" class="w-32 px-2.5 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                </label>
+                <button type="button" id="save-rate-cat-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-90">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+                  <span>Save Rate &amp; Category</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Assigned Field Tasks (Pickup & Delivery) -->
+            <div class="rounded-md border border-light-outline-variant p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Assigned Field Tasks</h3>
+                <button type="button" id="insp-assign-task-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-light-primary-container text-light-on-primary-container font-label text-label-sm hover:opacity-90 transition-opacity">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">add</span>
+                  <span>New Task</span>
+                </button>
+              </div>
+              <div id="insp-task-list" class="flex flex-col divide-y divide-light-outline-variant">
+                <div class="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                      <span class="px-1.5 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Pickup</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Due 14:30</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface">Cold-Chain Sample Pickup #PK-409</p>
+                    <p class="font-label text-label-sm text-light-on-surface-variant">Metro Pharma Hub · Gate 3</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm shrink-0">In Progress</span>
+                </div>
+                <div class="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                      <span class="px-1.5 py-0.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Delivery</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Due 17:00</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface">Clinic Vaccine Kit Drop-off #DL-218</p>
+                    <p class="font-label text-label-sm text-light-on-surface-variant">Northgate Medical Center</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-sm bg-light-surface-container-high text-light-on-surface font-label text-label-sm shrink-0">Pending</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Salary & Payroll Breakdown -->
+            <div class="rounded-md border border-light-outline-variant p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dec Salary Breakdown</h3>
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">20 / 22 Working Days</span>
+              </div>
+              <div class="flex flex-col gap-2 text-body-md">
+                <div class="flex items-center justify-between">
+                  <span class="text-light-on-surface-variant">Base Salary (Pro-rated)</span>
+                  <span id="insp-base-pay" class="font-mono text-mono-sm text-light-on-surface tabular-nums">$2,950.00</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-light-on-surface-variant">Overtime Pay (After 8h)</span>
+                  <span id="insp-overtime-pay" class="font-mono text-mono-sm text-light-secondary tabular-nums">+$67.50</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-light-on-surface-variant">Field &amp; Beat Allowance</span>
+                  <span id="insp-allowance" class="font-mono text-mono-sm text-light-on-surface tabular-nums">$385.50</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-light-on-surface-variant">Odometer Conveyance &amp; Claims</span>
+                  <span id="insp-reimb" class="font-mono text-mono-sm text-success tabular-nums">+$84.50</span>
+                </div>
+                <div class="pt-2.5 mt-1 border-t border-light-outline-variant flex items-center justify-between">
+                  <span class="font-title text-title-md text-light-on-surface">Net Payable</span>
+                  <span id="insp-net-pay" class="font-headline text-headline-md text-light-primary tabular-nums">$3,487.50</span>
+                </div>
+              </div>
+            </div>
+
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Assign Field Task Modal (hidden by default) -->
+  <div id="assign-task-modal" hidden class="fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="assign-task-title">
+    <div class="w-full max-w-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5">
+      <div class="flex items-start justify-between gap-3 border-b border-light-outline-variant pb-4">
+        <div>
+          <span class="font-label text-label-sm text-light-secondary block mb-1">Field Dispatch</span>
+          <h2 id="assign-task-title" class="font-headline text-headline-md text-light-on-surface">Assign Field Task</h2>
+        </div>
+        <button type="button" id="close-task-modal-btn" class="w-8 h-8 rounded-sm border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center" aria-label="Close modal">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form id="assign-task-form" class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Assign To</span>
+            <select id="task-assignee" class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <option value="priya">Priya Nair · North Territory</option>
+              <option value="marcus">Marcus Chen · West Route 4</option>
+              <option value="elena">Elena Rostova · Central District</option>
+              <option value="david">David Okafor · South Industrial</option>
+              <option value="liam">Liam Kowalski · North Cold Chain</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Task Type</span>
+            <select id="task-type" class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <option value="Pickup">Pickup</option>
+              <option value="Delivery">Delivery</option>
+              <option value="Client Visit">Client Visit</option>
+              <option value="Site Audit">Site Audit</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Task Title / Order ID</span>
+          <input type="text" id="task-title-input" required placeholder="e.g. Urgent Pharmacy Parcel Pickup #PK-412" class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Pickup / Delivery Location</span>
+            <input type="text" id="task-location-input" required placeholder="e.g. Metro Pharma Hub · Bay 2" class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Due Time (24h)</span>
+            <input type="time" id="task-due-input" value="16:30" required class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Dispatch Notes (Optional)</span>
+          <textarea id="task-notes-input" rows="2" placeholder="Verify recipient signature and log odometer reading on arrival..." class="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"></textarea>
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Task Attachment / Manifest Upload (Optional)</span>
+          <label for="task-file-input" class="px-3.5 py-2.5 rounded-sm border border-dashed border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2 cursor-pointer hover:bg-light-surface-container">
+            <span id="task-file-label" class="font-label text-label-md text-light-on-surface-variant truncate">Upload pickup slip, manifest, or photo (PDF, JPG, PNG)</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-light-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span>Attach</span>
+            </span>
+            <input id="task-file-input" type="file" accept="image/*,.pdf" class="sr-only">
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-light-outline-variant">
+          <button type="button" id="cancel-task-modal-btn" class="px-4 py-2 rounded-sm border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Assign Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const employees = {
+        priya: {
+          name: 'Priya Nair',
+          role: 'Sr. Pharma Rep · North Territory Beat',
+          category: 'Field Staff',
+          conveyance: 'Petrol Two-Wheeler',
+          rate: '0.45',
+          badge: 'Face + Lock OK',
+          badgeClass: 'bg-success-container text-on-success-container',
+          dotClass: 'bg-success',
+          coords: '34.0522° N, 118.2437° W',
+          ping: 'Updated 2m ago',
+          distance: '38.4 km today',
+          battery: '82%',
+          checkin: '08:52 (+1.5h OT)',
+          zone: 'Face OK · Metro Pharma Hub',
+          expense: '41,280 → 41,318 km',
+          expenseNote: 'Photo + Manual · $0.45/km ($17.10)',
+          basePay: '$2,950.00',
+          overtimePay: '+$67.50',
+          allowance: '$385.50',
+          reimb: '+$84.50',
+          netPay: '$3,487.50',
+          pinX: 215,
+          pinY: 96
+        },
+        marcus: {
+          name: 'Marcus Chen',
+          role: 'FMCG Territory · West Route 4',
+          category: 'Field Staff',
+          conveyance: 'Petrol Scooter',
+          rate: '0.35',
+          badge: 'Late Check-In',
+          badgeClass: 'bg-warning-container text-on-warning-container',
+          dotClass: 'bg-warning',
+          coords: '34.0418° N, 118.2910° W',
+          ping: 'Updated 5m ago',
+          distance: '24.1 km today',
+          battery: '64%',
+          checkin: '09:24 (0.0h OT)',
+          zone: 'Face OK · Westside Retail Depot',
+          expense: '28,910 → 28,934 km',
+          expenseNote: 'Photo + Manual · $0.35/km ($8.40)',
+          basePay: '$2,800.00',
+          overtimePay: '+$0.00',
+          allowance: '$338.00',
+          reimb: '+$42.00',
+          netPay: '$3,180.00',
+          pinX: 135,
+          pinY: 122
+        },
+        elena: {
+          name: 'Elena Rostova',
+          role: 'Field Auditor · Central District',
+          category: 'Field Staff',
+          conveyance: 'Four-Wheeler / Van',
+          rate: '0.85',
+          badge: 'Face + Lock OK',
+          badgeClass: 'bg-success-container text-on-success-container',
+          dotClass: 'bg-success',
+          coords: '34.0631° N, 118.2194° W',
+          ping: 'Updated 1m ago',
+          distance: '46.8 km today',
+          battery: '91%',
+          checkin: '08:41 (+2.0h OT)',
+          zone: 'Face OK · Civic Medical Plaza',
+          expense: '62,104 → 62,151 km',
+          expenseNote: 'Photo + Manual · $0.85/km ($39.95)',
+          basePay: '$3,150.00',
+          overtimePay: '+$90.00',
+          allowance: '$382.00',
+          reimb: '+$118.00',
+          netPay: '$3,740.00',
+          pinX: 268,
+          pinY: 74
+        },
+        david: {
+          name: 'David Okafor',
+          role: 'Route Rep · South Industrial',
+          category: 'Courier Rider',
+          conveyance: 'Petrol Two-Wheeler',
+          rate: '0.45',
+          badge: 'Blocked · Lock',
+          badgeClass: 'bg-light-error-container text-light-on-error-container',
+          dotClass: 'bg-light-error',
+          coords: '33.9984° N, 118.2540° W',
+          ping: 'Updated 12m ago',
+          distance: '19.2 km today',
+          battery: '47%',
+          checkin: 'Attempt 09:05',
+          zone: 'Outside Locked Zone (1.4 km)',
+          expense: '19,440 → 19,459 km',
+          expenseNote: 'Manual Entry · $0.45/km ($8.55)',
+          basePay: '$2,600.00',
+          overtimePay: '+$0.00',
+          allowance: '$276.00',
+          reimb: '+$64.00',
+          netPay: '$2,940.00',
+          pinX: 315,
+          pinY: 145
+        },
+        sofia: {
+          name: 'Sofia Martinez',
+          role: 'Pharma Rep · East Territory',
+          category: 'Office / Hub Staff',
+          conveyance: 'Public Transit / Fixed',
+          rate: '0.25',
+          badge: 'On Leave',
+          badgeClass: 'bg-light-secondary-container text-light-on-secondary-container',
+          dotClass: 'bg-light-secondary',
+          coords: 'Tracking Paused',
+          ping: 'Approved Leave',
+          distance: '0.0 km today',
+          battery: '—',
+          checkin: '—',
+          zone: 'Approved Casual Leave',
+          expense: '—',
+          expenseNote: 'No odometer logged',
+          basePay: '$2,800.00',
+          overtimePay: '+$0.00',
+          allowance: '$300.00',
+          reimb: '+$0.00',
+          netPay: '$3,100.00',
+          pinX: 170,
+          pinY: 80
+        },
+        liam: {
+          name: 'Liam Kowalski',
+          role: 'Service Tech · North Cold Chain',
+          category: 'Field Staff',
+          conveyance: 'Four-Wheeler / Van',
+          rate: '0.85',
+          badge: 'Face + Lock OK',
+          badgeClass: 'bg-success-container text-on-success-container',
+          dotClass: 'bg-success',
+          coords: '34.0792° N, 118.2305° W',
+          ping: 'Updated 3m ago',
+          distance: '52.6 km today',
+          battery: '76%',
+          checkin: '18:10 (+1.0h OT)',
+          zone: 'Face OK · Harbor Cold Storage',
+          expense: '54,300 → 54,353 km',
+          expenseNote: 'Photo + Manual · $0.85/km ($45.05)',
+          basePay: '$3,020.00',
+          overtimePay: '+$45.00',
+          allowance: '$334.00',
+          reimb: '+$156.00',
+          netPay: '$3,555.00',
+          pinX: 290,
+          pinY: 58
+        }
+      };
+
+      const toast = document.getElementById('action-toast');
+      const toastText = document.getElementById('action-toast-text');
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.hidden = false;
+      }
+
+      document.getElementById('close-toast').addEventListener('click', function () {
+        toast.hidden = true;
+      });
+
+      // Mobile nav toggle
+      const navToggle = document.getElementById('mobile-nav-toggle');
+      const primaryNav = document.getElementById('primary-nav');
+      if (navToggle && primaryNav) {
+        navToggle.addEventListener('click', function () {
+          primaryNav.classList.toggle('hidden');
+          primaryNav.classList.toggle('flex');
+        });
+      }
+
+      let activeEmpId = 'priya';
+      const employeeTasks = {
+        priya: [
+          { type: 'Pickup', title: 'Cold-Chain Sample Pickup #PK-409', location: 'Metro Pharma Hub · Gate 3', due: '14:30', status: 'In Progress' },
+          { type: 'Delivery', title: 'Clinic Vaccine Kit Drop-off #DL-218', location: 'Northgate Medical Center', due: '17:00', status: 'Pending' }
+        ],
+        marcus: [
+          { type: 'Delivery', title: 'Retail Stock Replenishment #DL-304', location: 'Westside Retail Depot', due: '15:00', status: 'In Progress' }
+        ],
+        elena: [
+          { type: 'Site Audit', title: 'Cold Storage Compliance Audit #AU-112', location: 'Civic Medical Plaza', due: '16:00', status: 'In Progress' },
+          { type: 'Pickup', title: 'Signed Manifest Pickup #PK-415', location: 'Central Diagnostics Lab', due: '18:15', status: 'Pending' }
+        ],
+        david: [
+          { type: 'Delivery', title: 'Industrial Parts Dispatch #DL-189', location: 'South Industrial Park · Dock 4', due: '13:45', status: 'Blocked' }
+        ],
+        sofia: [],
+        liam: [
+          { type: 'Pickup', title: 'Return Cryo Unit Pickup #PK-502', location: 'Harbor Cold Storage', due: '20:30', status: 'Pending' }
+        ]
+      };
+
+      function getTypeBadgeClass(type) {
+        if (type === 'Pickup') return 'bg-light-secondary-container text-light-on-secondary-container';
+        if (type === 'Delivery') return 'bg-light-primary-container text-light-on-primary-container';
+        return 'bg-light-surface-container-high text-light-on-surface';
+      }
+
+      function getStatusBadgeClass(status) {
+        if (status === 'In Progress') return 'bg-warning-container text-on-warning-container';
+        if (status === 'Blocked') return 'bg-light-error-container text-light-on-error-container';
+        if (status === 'Completed') return 'bg-success-container text-on-success-container';
+        return 'bg-light-surface-container-high text-light-on-surface';
+      }
+
+      function renderTasks(empId) {
+        const listEl = document.getElementById('insp-task-list');
+        if (!listEl) return;
+        const tasks = employeeTasks[empId] || [];
+        if (tasks.length === 0) {
+          listEl.innerHTML = '<p class="py-2 font-body text-body-md text-light-on-surface-variant">No active tasks assigned today.</p>';
+          return;
+        }
+        listEl.innerHTML = tasks.map(function (t) {
+          var attachHtml = t.attachment
+            ? '<span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant"><span class="material-symbols-outlined text-[12px]" aria-hidden="true">attach_file</span>' + t.attachment + '</span>'
+            : '';
+          return (
+            '<div class="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5 mb-0.5">' +
+                  '<span class="px-1.5 py-0.5 rounded-sm font-label text-label-sm ' + getTypeBadgeClass(t.type) + '">' + t.type + '</span>' +
+                  '<span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Due ' + t.due + '</span>' +
+                '</div>' +
+                '<p class="font-body text-body-md text-light-on-surface">' + t.title + '</p>' +
+                '<p class="font-label text-label-sm text-light-on-surface-variant">' + t.location + '</p>' +
+                attachHtml +
+              '</div>' +
+              '<span class="px-2 py-0.5 rounded-sm font-label text-label-sm shrink-0 ' + getStatusBadgeClass(t.status) + '">' + t.status + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // Row selection -> update inspector
+      const rows = document.querySelectorAll('.emp-row');
+      rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+          rows.forEach(function (r) {
+            r.removeAttribute('aria-selected');
+            r.classList.remove('bg-light-primary-container/50');
+          });
+          row.setAttribute('aria-selected', 'true');
+          row.classList.add('bg-light-primary-container/50');
+
+          activeEmpId = row.dataset.empId;
+          const data = employees[activeEmpId];
+          if (!data) return;
+
+          document.getElementById('insp-name').textContent = data.name;
+          document.getElementById('insp-role').textContent = data.role;
+          document.getElementById('insp-coords').textContent = data.coords;
+          document.getElementById('insp-ping').textContent = data.ping;
+          document.getElementById('insp-distance').textContent = data.distance;
+          document.getElementById('insp-battery').textContent = data.battery;
+          document.getElementById('insp-checkin').textContent = data.checkin;
+          document.getElementById('insp-zone').textContent = data.zone;
+          document.getElementById('insp-expense').textContent = data.expense;
+          document.getElementById('insp-expense-note').textContent = data.expenseNote;
+          document.getElementById('insp-base-pay').textContent = data.basePay;
+          document.getElementById('insp-overtime-pay').textContent = data.overtimePay;
+          document.getElementById('insp-allowance').textContent = data.allowance;
+          document.getElementById('insp-reimb').textContent = data.reimb;
+          document.getElementById('insp-net-pay').textContent = data.netPay;
+
+          const catSelect = document.getElementById('insp-category-select');
+          const convSelect = document.getElementById('insp-conveyance-select');
+          const rateInput = document.getElementById('insp-rate-input');
+          if (catSelect && data.category) catSelect.value = data.category;
+          if (convSelect && data.conveyance) convSelect.value = data.conveyance;
+          if (rateInput && data.rate) rateInput.value = data.rate;
+
+          const badge = document.getElementById('insp-badge');
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm font-label text-label-sm shrink-0 ' + data.badgeClass;
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + data.dotClass + '" aria-hidden="true"></span><span data-design-text-token="label-sm">' + data.badge + '</span>';
+
+          const pin = document.getElementById('map-active-pin');
+          const fence = document.getElementById('map-geofence');
+          if (pin && fence) {
+            pin.setAttribute('transform', 'translate(' + data.pinX + ', ' + data.pinY + ')');
+            fence.setAttribute('cx', data.pinX);
+            fence.setAttribute('cy', data.pinY);
+          }
+
+          renderTasks(activeEmpId);
+        });
+      });
+
+      const saveRateCatBtn = document.getElementById('save-rate-cat-btn');
+      if (saveRateCatBtn) {
+        saveRateCatBtn.addEventListener('click', function () {
+          const data = employees[activeEmpId];
+          if (!data) return;
+          const cat = document.getElementById('insp-category-select').value;
+          const conv = document.getElementById('insp-conveyance-select').value;
+          const rate = parseFloat(document.getElementById('insp-rate-input').value || '0').toFixed(2);
+          data.category = cat;
+          data.conveyance = conv;
+          data.rate = rate;
+          data.expenseNote = cat === 'Office / Hub Staff'
+            ? 'Office / Hub Staff · No odometer required'
+            : 'Photo + Manual · $' + rate + '/km (' + conv + ')';
+          document.getElementById('insp-expense-note').textContent = data.expenseNote;
+          showToast('Saved for ' + data.name + ': ' + cat + ' · ' + conv + ' at $' + rate + '/km.');
+        });
+      }
+
+      // Status filter pills & search
+      let activeFilter = 'all';
+      const searchInput = document.getElementById('employee-search');
+      const filterPills = document.querySelectorAll('.filter-pill');
+
+      function applyFilters() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        rows.forEach(function (row) {
+          const matchesStatus = activeFilter === 'all' || row.dataset.status === activeFilter;
+          const matchesQuery = !query || row.textContent.toLowerCase().includes(query);
+          row.hidden = !(matchesStatus && matchesQuery);
+        });
+      }
+
+      filterPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeFilter = pill.dataset.filter;
+          filterPills.forEach(function (p) {
+            p.className = 'filter-pill px-2.5 py-1 rounded-sm bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change';
+          });
+          pill.className = 'filter-pill px-2.5 py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change';
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+
+      // Approval tabs
+      const tabs = document.querySelectorAll('.approval-tab');
+      const panelLeaves = document.getElementById('panel-leaves');
+      const panelPastAtt = document.getElementById('panel-past-attendance');
+      const panelExpenses = document.getElementById('panel-expenses');
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'approval-tab px-3 py-1.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'approval-tab px-3 py-1.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label text-label-md';
+          panelLeaves.hidden = tab.dataset.tab !== 'leaves';
+          panelPastAtt.hidden = tab.dataset.tab !== 'past-attendance';
+          panelExpenses.hidden = tab.dataset.tab !== 'expenses';
+        });
+      });
+
+      // Inline approve / decline
+      let leaveCount = 4;
+      let pastAttCount = 2;
+      let expenseCount = 4;
+      document.querySelectorAll('.approve-btn, .decline-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const item = btn.closest('.approval-item');
+          const isApprove = btn.classList.contains('approve-btn');
+          const kind = btn.dataset.kind;
+          const label = btn.dataset.label;
+          if (item) {
+            item.remove();
+          }
+          if (kind === 'leave' && leaveCount > 0) {
+            leaveCount -= 1;
+            document.getElementById('kpi-leaves').textContent = leaveCount;
+            document.getElementById('tab-leave-count').textContent = leaveCount;
+            document.querySelector('#nav-leave-count span').textContent = leaveCount;
+          } else if (kind === 'past-att' && pastAttCount > 0) {
+            pastAttCount -= 1;
+            document.getElementById('tab-past-att-count').textContent = pastAttCount;
+          } else if (kind === 'expense' && expenseCount > 0) {
+            expenseCount -= 1;
+            document.getElementById('tab-expense-count').textContent = expenseCount;
+            document.getElementById('kpi-expense-count').textContent = expenseCount + ' claims awaiting';
+            document.querySelector('#nav-expense-count span').textContent = expenseCount;
+          }
+          showToast((isApprove ? 'Approved ' : 'Declined ') + label + '.');
+        });
+      });
+
+      document.getElementById('export-btn').addEventListener('click', function () {
+        showToast('Attendance & GPS summary prepared for export.');
+      });
+      document.getElementById('run-payroll-btn').addEventListener('click', function () {
+        showToast('December payroll batch queued for 48 employees ($148,920.00).');
+      });
+
+      // Assign Field Task Modal
+      const taskModal = document.getElementById('assign-task-modal');
+      const taskForm = document.getElementById('assign-task-form');
+      const taskAssignee = document.getElementById('task-assignee');
+
+      function openTaskModal() {
+        if (taskAssignee && employees[activeEmpId]) {
+          taskAssignee.value = activeEmpId;
+        }
+        taskModal.hidden = false;
+      }
+
+      function closeTaskModal() {
+        taskModal.hidden = true;
+      }
+
+      document.getElementById('open-task-modal-btn').addEventListener('click', openTaskModal);
+      document.getElementById('insp-assign-task-btn').addEventListener('click', openTaskModal);
+      document.getElementById('close-task-modal-btn').addEventListener('click', closeTaskModal);
+      document.getElementById('cancel-task-modal-btn').addEventListener('click', closeTaskModal);
+
+      taskModal.addEventListener('click', function (e) {
+        if (e.target === taskModal) closeTaskModal();
+      });
+
+      const taskFileInput = document.getElementById('task-file-input');
+      const taskFileLabel = document.getElementById('task-file-label');
+      if (taskFileInput) {
+        taskFileInput.addEventListener('change', function () {
+          if (taskFileInput.files && taskFileInput.files[0]) {
+            taskFileLabel.textContent = 'Attached: ' + taskFileInput.files[0].name;
+          }
+        });
+      }
+
+      taskForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const empId = taskAssignee.value;
+        const type = document.getElementById('task-type').value;
+        const title = document.getElementById('task-title-input').value.trim();
+        const location = document.getElementById('task-location-input').value.trim();
+        const due = document.getElementById('task-due-input').value || '16:30';
+        const attachment = taskFileInput && taskFileInput.files && taskFileInput.files[0] ? taskFileInput.files[0].name : '';
+        if (!title || !location) return;
+
+        if (!employeeTasks[empId]) employeeTasks[empId] = [];
+        employeeTasks[empId].unshift({
+          type: type,
+          title: title,
+          location: location,
+          due: due,
+          status: 'Pending',
+          attachment: attachment
+        });
+
+        if (empId === activeEmpId) {
+          renderTasks(empId);
+        } else {
+          const targetRow = document.querySelector('.emp-row[data-emp-id="' + empId + '"]');
+          if (targetRow) targetRow.click();
+        }
+
+        const empName = employees[empId] ? employees[empId].name : empId;
+        taskForm.reset();
+        if (taskFileLabel) taskFileLabel.textContent = 'Upload pickup slip, manifest, or photo (PDF, JPG, PNG)';
+        document.getElementById('task-due-input').value = '16:30';
+        closeTaskModal();
+        showToast('Assigned ' + type + ' task "' + title + '" to ' + empName + ' (Due ' + due + ').');
+      });
+
+      // Admin Expense Receipt Upload
+      document.querySelectorAll('.admin-expense-upload').forEach(function (input) {
+        input.addEventListener('change', function () {
+          if (input.files && input.files[0]) {
+            showToast('Uploaded receipt "' + input.files[0].name + '" for ' + input.dataset.label + '.');
+          }
+        });
+      });
+
+      // Admin GPS-Disabled Guardrail Alert Controls
+      const gpsAlertBanner = document.getElementById('admin-gps-alert-banner');
+      document.getElementById('sim-gps-alert-btn').addEventListener('click', function () {
+        gpsAlertBanner.hidden = false;
+        showToast('Live GPS Guardrail Alert: Employee app locked until GPS is re-enabled.');
+      });
+      document.getElementById('ping-gps-emp-btn').addEventListener('click', function () {
+        showToast('Mandatory GPS re-enable prompt pushed to David Okafor’s Employee App.');
+      });
+      document.getElementById('dismiss-gps-alert-btn').addEventListener('click', function () {
+        gpsAlertBanner.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>
