@@ -1,26 +1,28 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  extractSessionToken,
   registerEmployeeCredential,
   sendEmployeeOnboardingNotifications,
-  verifySessionToken,
+  verifyRequestSession,
 } from '../../server/authService.js';
 
+type RegisterBody = {
+  empId?: string;
+  email?: string;
+  name?: string;
+  password?: string;
+  phone?: string;
+  role?: string;
+  territory?: string;
+  city?: string;
+  pinCode?: string;
+  portalUrl?: string;
+  isPasswordReset?: boolean;
+  sendEmail?: boolean;
+  sessionToken?: string;
+};
+
 type ApiReq = IncomingMessage & {
-  body?: {
-    empId?: string;
-    email?: string;
-    name?: string;
-    password?: string;
-    phone?: string;
-    role?: string;
-    territory?: string;
-    city?: string;
-    pinCode?: string;
-    portalUrl?: string;
-    isPasswordReset?: boolean;
-    sendEmail?: boolean;
-  };
+  body?: RegisterBody | string;
   method?: string;
 };
 type ApiRes = ServerResponse & {
@@ -28,12 +30,25 @@ type ApiRes = ServerResponse & {
   json: (body: unknown) => void;
 };
 
+function parseBody(raw: ApiReq['body']): RegisterBody {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw) as RegisterBody;
+    } catch {
+      return {};
+    }
+  }
+  return raw;
+}
+
 export default async function handler(req: ApiReq, res: ApiRes) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
-  const session = verifySessionToken(extractSessionToken(req.headers));
+  const body = parseBody(req.body);
+  const session = verifyRequestSession(req.headers, body.sessionToken);
   if (!session) {
     res.status(401).json({
       ok: false,
@@ -63,7 +78,7 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     portalUrl,
     isPasswordReset,
     sendEmail,
-  } = req.body ?? {};
+  } = body;
   const result = registerEmployeeCredential({
     empId: empId ?? '',
     email: email ?? '',

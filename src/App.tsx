@@ -423,6 +423,7 @@ export default function App() {
         },
         body: JSON.stringify({
           ...payload,
+          sessionToken: authToken,
           portalUrl: payload.portalUrl || window.location.origin,
         }),
       });

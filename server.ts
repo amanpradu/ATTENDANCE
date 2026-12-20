@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  extractSessionToken,
   getAdminEmail,
   getRecoveryEmail,
   registerEmployeeCredential,
@@ -12,7 +11,7 @@ import {
   resetPasswordWithOtp,
   sendEmployeeOnboardingNotifications,
   verifyLogin,
-  verifySessionToken,
+  verifyRequestSession,
 } from './server/authService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,7 +32,7 @@ app.get('/api/auth/config', (_req, res) => {
 });
 
 app.get('/api/auth/me', (req, res) => {
-  const session = verifySessionToken(extractSessionToken(req.headers));
+  const session = verifyRequestSession(req.headers);
   if (!session) {
     res.status(401).json({ ok: false, error: 'Unauthorized' });
     return;
@@ -52,7 +51,8 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.post('/api/auth/register-employee', async (req, res) => {
-  const session = verifySessionToken(extractSessionToken(req.headers));
+  const body = req.body ?? {};
+  const session = verifyRequestSession(req.headers, body.sessionToken);
   if (!session) {
     res.status(401).json({
       ok: false,

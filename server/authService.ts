@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 export interface AuthSession {
@@ -40,6 +39,27 @@ const OTP_COOLDOWN_MS = 30 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
+function readFirebaseConfigFingerprint(): string {
+  try {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+        projectId?: string;
+        appId?: string;
+        firestoreDatabaseId?: string;
+      };
+      return [
+        parsed.projectId || '',
+        parsed.appId || '',
+        parsed.firestoreDatabaseId || '',
+      ].join('|');
+    }
+  } catch {
+    // Ignore if file is unavailable in serverless bundle
+  }
+  return '';
+}
+
 function getSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim();
   if (envSecret) return envSecret;
@@ -47,41 +67,29 @@ function getSessionSecret(): string {
   const g = globalThis as typeof globalThis & { __dreamzSessionSecret?: string };
   if (g.__dreamzSessionSecret) return g.__dreamzSessionSecret;
 
-  // When SESSION_SECRET is unset, derive a stable key from private server-side env vars
-  // so dev-server restarts and separate Vercel serverless functions agree on valid tokens.
-  const privateMaterial = [
+  // Derive a 100% deterministic key across all serverless functions (Vercel Lambdas),
+  // Cloud Run container replicas, and dev-server restarts without ever relying on
+  // per-container /tmp random files.
+  const deploymentContext = [
     process.env.RESEND_API_KEY?.trim() || '',
     process.env.ADMIN_INITIAL_PASSWORD?.trim() || '',
     process.env.GEMINI_API_KEY?.trim() || '',
+    process.env.VERCEL_PROJECT_ID?.trim() || '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || '',
+    process.env.K_SERVICE?.trim() || '',
+    process.env.GOOGLE_CLOUD_PROJECT?.trim() || '',
+    process.env.APP_URL?.trim() || '',
+    getAdminEmail(),
+    getRecoveryEmail(),
+    getInitialPasswordFromEnvOrBootstrap(),
+    readFirebaseConfigFingerprint(),
   ].join('|');
 
-  if (privateMaterial.replace(/\|/g, '').length >= 8) {
-    const context = `${getAdminEmail()}|${getRecoveryEmail()}|${privateMaterial}`;
-    g.__dreamzSessionSecret = crypto
-      .createHmac('sha256', 'dreamz-ops-session-kdf-v1')
-      .update(context)
-      .digest('hex');
-    return g.__dreamzSessionSecret;
-  }
-
-  // Local fallback with no env secrets: persist a random secret in tmpdir (0600)
-  const secretFile = path.join(os.tmpdir(), '.dreamz-ops-session-secret');
-  try {
-    if (fs.existsSync(secretFile)) {
-      const existing = fs.readFileSync(secretFile, 'utf8').trim();
-      if (existing.length >= 32) {
-        g.__dreamzSessionSecret = existing;
-        return existing;
-      }
-    }
-    const generated = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(secretFile, generated, { mode: 0o600 });
-    g.__dreamzSessionSecret = generated;
-    return generated;
-  } catch {
-    g.__dreamzSessionSecret = crypto.randomBytes(32).toString('hex');
-    return g.__dreamzSessionSecret;
-  }
+  g.__dreamzSessionSecret = crypto
+    .createHmac('sha256', 'dreamz-ops-session-kdf-v2')
+    .update(deploymentContext)
+    .digest('hex');
+  return g.__dreamzSessionSecret;
 }
 
 export function getAdminEmail(): string {
@@ -497,23 +505,43 @@ function signSessionToken(user: AuthSession, passwordVersion: number): string {
 }
 
 export function extractSessionToken(
-  headers: Record<string, string | string[] | undefined>
+  headers: Record<string, string | string[] | undefined>,
+  bodyToken?: unknown
 ): string | undefined {
-  const customHeader = headers['x-dreamz-session'] ?? headers['X-Dreamz-Session'];
-  if (typeof customHeader === 'string' && customHeader.trim()) {
-    return customHeader.trim();
+  const candidates = collectSessionCandidates(headers, bodyToken);
+  return candidates[0];
+}
+
+function collectSessionCandidates(
+  headers: Record<string, string | string[] | undefined>,
+  bodyToken?: unknown
+): string[] {
+  const out: string[] = [];
+  const push = (val: unknown) => {
+    if (typeof val === 'string' && val.trim()) {
+      out.push(val.trim());
+    } else if (Array.isArray(val) && typeof val[0] === 'string' && val[0].trim()) {
+      out.push(val[0].trim());
+    }
+  };
+  push(headers['x-dreamz-session']);
+  push(headers['X-Dreamz-Session']);
+  push(bodyToken);
+  push(headers.authorization);
+  push(headers.Authorization);
+  return out;
+}
+
+export function verifyRequestSession(
+  headers: Record<string, string | string[] | undefined>,
+  bodyToken?: unknown
+): AuthSession | null {
+  const candidates = collectSessionCandidates(headers, bodyToken);
+  for (const candidate of candidates) {
+    const verified = verifySessionToken(candidate);
+    if (verified) return verified;
   }
-  if (Array.isArray(customHeader) && customHeader[0]?.trim()) {
-    return customHeader[0].trim();
-  }
-  const authHeader = headers.authorization ?? headers.Authorization;
-  if (typeof authHeader === 'string' && authHeader.trim()) {
-    return authHeader.trim();
-  }
-  if (Array.isArray(authHeader) && authHeader[0]?.trim()) {
-    return authHeader[0].trim();
-  }
-  return undefined;
+  return null;
 }
 
 export function verifySessionToken(tokenOrHeader?: string): AuthSession | null {

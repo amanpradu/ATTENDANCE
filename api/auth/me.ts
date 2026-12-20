@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extractSessionToken, verifySessionToken } from '../../server/authService.js';
+import { verifyRequestSession } from '../../server/authService.js';
 
 type ApiRes = ServerResponse & {
   status: (code: number) => ApiRes;
@@ -7,7 +7,7 @@ type ApiRes = ServerResponse & {
 };
 
 export default function handler(req: IncomingMessage, res: ApiRes) {
-  const session = verifySessionToken(extractSessionToken(req.headers));
+  const session = verifyRequestSession(req.headers);
   if (!session) {
     res.status(401).json({ ok: false, error: 'Unauthorized' });
     return;
