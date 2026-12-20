@@ -4,6 +4,7 @@ import {
   Fingerprint,
   LayoutDashboard,
   LocateFixed,
+  LogOut,
   Menu,
   ReceiptText,
   ShieldCheck,
@@ -20,6 +21,9 @@ interface SidebarProps {
   pendingLeavesCount: number;
   pendingExpensesCount: number;
   activeGpsCount: number;
+  userName: string;
+  userEmail: string;
+  onLogout: () => void;
 }
 
 export function Sidebar({
@@ -28,6 +32,9 @@ export function Sidebar({
   pendingLeavesCount,
   pendingExpensesCount,
   activeGpsCount,
+  userName,
+  userEmail,
+  onLogout,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -179,20 +186,47 @@ export function Sidebar({
               <span className="truncate">Salary &amp; Payroll</span>
             </span>
           </button>
+
+          <div className="lg:hidden mt-2 pt-2 border-t border-light-outline-variant flex items-center justify-between gap-2 px-2">
+            <div className="min-w-0">
+              <p className="font-title text-title-md text-light-on-surface truncate">{userName}</p>
+              <p className="font-label text-label-sm text-light-on-surface-variant truncate">
+                {userEmail}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-error-container hover:border-light-error hover:text-light-on-error-container shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Logout</span>
+            </button>
+          </div>
         </nav>
       </div>
 
-      {/* Supervisor Profile Footer */}
-      <div className="hidden lg:flex items-center gap-3 p-4 border-t border-light-outline-variant bg-light-surface-container-low">
-        <div className="w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-md shrink-0">
-          AV
+      {/* Admin Profile Footer + Logout */}
+      <div className="hidden lg:flex flex-col gap-3 p-4 border-t border-light-outline-variant bg-light-surface-container-low">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center font-label text-label-md shrink-0">
+            AD
+          </div>
+          <div className="min-w-0">
+            <p className="font-title text-title-md text-light-on-surface truncate">{userName}</p>
+            <p className="font-label text-label-sm text-light-on-surface-variant truncate">
+              {userEmail}
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <p className="font-title text-title-md text-light-on-surface truncate">Ananya Verma</p>
-          <p className="font-label text-label-sm text-light-on-surface-variant truncate">
-            Regional Ops Lead
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-error-container hover:border-light-error hover:text-light-on-error-container transition-colors"
+        >
+          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );

@@ -147,31 +147,42 @@ export function PayrollView({
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
-              {employees.map((emp) => (
-                <tr key={emp.id} className="hover:bg-light-surface-container-low/60">
-                  <td className="py-3.5 px-3">
-                    <p className="font-title text-title-md text-light-on-surface">{emp.name}</p>
-                    <p className="font-label text-label-sm text-light-on-surface-variant">
-                      {emp.workingDays} · {formatCurrency(emp.rate)}/km
-                    </p>
-                  </td>
-                  <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                    {formatCurrency(emp.basePay)}
-                  </td>
-                  <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-secondary tabular-nums">
-                    +{formatCurrency(emp.overtimePay)}
-                  </td>
-                  <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
-                    {formatCurrency(emp.allowance)}
-                  </td>
-                  <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-success tabular-nums">
-                    +{formatCurrency(emp.reimb)}
-                  </td>
-                  <td className="py-3.5 px-3 text-right font-mono text-mono-md font-medium text-light-primary tabular-nums">
-                    {formatCurrency(emp.netPay)}
+              {employees.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="py-8 px-4 text-center font-body text-body-md text-light-on-surface-variant"
+                  >
+                    No employees added yet. Add employees in Admin Overview to calculate payroll.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                employees.map((emp) => (
+                  <tr key={emp.id} className="hover:bg-light-surface-container-low/60">
+                    <td className="py-3.5 px-3">
+                      <p className="font-title text-title-md text-light-on-surface">{emp.name}</p>
+                      <p className="font-label text-label-sm text-light-on-surface-variant">
+                        {emp.workingDays} · {formatCurrency(emp.rate)}/km
+                      </p>
+                    </td>
+                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                      {formatCurrency(emp.basePay)}
+                    </td>
+                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-secondary tabular-nums">
+                      +{formatCurrency(emp.overtimePay)}
+                    </td>
+                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-light-on-surface tabular-nums">
+                      {formatCurrency(emp.allowance)}
+                    </td>
+                    <td className="py-3.5 px-2.5 text-right font-mono text-mono-sm text-success tabular-nums">
+                      +{formatCurrency(emp.reimb)}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-mono text-mono-md font-medium text-light-primary tabular-nums">
+                      {formatCurrency(emp.netPay)}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -183,33 +194,39 @@ export function PayrollView({
           Payroll Batch History
         </h2>
         <div className="flex flex-col divide-y divide-light-outline-variant">
-          {payrollRuns.map((run) => (
-            <div
-              key={run.id}
-              className="py-3 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-            >
-              <div>
-                <p className="font-title text-title-md text-light-on-surface">{run.cycle}</p>
-                <p className="font-label text-label-sm text-light-on-surface-variant">
-                  {run.runAt} · {run.employeeCount} employees · Initiated by {run.initiatedBy}
-                </p>
+          {payrollRuns.length === 0 ? (
+            <p className="py-5 text-center font-body text-body-md text-light-on-surface-variant">
+              No payroll batches have been run yet.
+            </p>
+          ) : (
+            payrollRuns.map((run) => (
+              <div
+                key={run.id}
+                className="py-3 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div>
+                  <p className="font-title text-title-md text-light-on-surface">{run.cycle}</p>
+                  <p className="font-label text-label-sm text-light-on-surface-variant">
+                    {run.runAt} · {run.employeeCount} employees · Initiated by {run.initiatedBy}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
+                    {formatCurrencyWhole(run.totalAmount)}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-sm font-label text-label-sm ${
+                      run.status === 'Processed'
+                        ? 'bg-success-container text-on-success-container'
+                        : 'bg-warning-container text-on-warning-container'
+                    }`}
+                  >
+                    {run.status}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-mono-md text-light-on-surface tabular-nums">
-                  {formatCurrencyWhole(run.totalAmount)}
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-sm font-label text-label-sm ${
-                    run.status === 'Processed'
-                      ? 'bg-success-container text-on-success-container'
-                      : 'bg-warning-container text-on-warning-container'
-                  }`}
-                >
-                  {run.status}
-                </span>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
     </div>

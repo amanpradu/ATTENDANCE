@@ -41,11 +41,11 @@ export function CheckInView({
   onSubmitPastAttendance,
 }: CheckInViewProps) {
   const emp = employees.find((e) => e.id === selectedEmpId) ?? employees[0];
-  const isOffice = emp.category === 'Office / Hub Staff';
+  const isOffice = emp?.category === 'Office / Hub Staff';
 
-  const [faceVerified, setFaceVerified] = useState(emp.status !== 'geo-mismatch');
-  const [startKm, setStartKm] = useState<string>(emp.odometerStart ? String(emp.odometerStart) : '41318');
-  const [endKm, setEndKm] = useState<string>(emp.odometerEnd ? String(emp.odometerEnd + 18) : '41342');
+  const [faceVerified, setFaceVerified] = useState(emp ? emp.status !== 'geo-mismatch' : false);
+  const [startKm, setStartKm] = useState<string>(emp?.odometerStart ? String(emp.odometerStart) : '0');
+  const [endKm, setEndKm] = useState<string>(emp?.odometerEnd ? String(emp.odometerEnd + 18) : '0');
   const [checkinTime, setCheckinTime] = useState('09:00');
   const [photoName, setPhotoName] = useState<string | undefined>(undefined);
 
@@ -54,11 +54,23 @@ export function CheckInView({
   const [pastReason, setPastReason] = useState('');
 
   useEffect(() => {
+    if (!emp) return;
     setFaceVerified(emp.status !== 'geo-mismatch');
-    setStartKm(emp.odometerStart ? String(emp.odometerStart) : '41318');
-    setEndKm(emp.odometerEnd ? String(emp.odometerEnd + 18) : '41342');
+    setStartKm(emp.odometerStart ? String(emp.odometerStart) : '0');
+    setEndKm(emp.odometerEnd ? String(emp.odometerEnd + 18) : '0');
     setPhotoName(undefined);
-  }, [emp.id, emp.odometerStart, emp.odometerEnd, emp.status]);
+  }, [emp?.id, emp?.odometerStart, emp?.odometerEnd, emp?.status]);
+
+  if (!emp) {
+    return (
+      <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
+        <h2 className="font-headline text-headline-md text-light-on-surface">No Employees Added Yet</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+          Add an employee from Admin Overview first to use biometric check-in, GPS lock simulation, and odometer logging.
+        </p>
+      </div>
+    );
+  }
 
   const parsedStart = Number.parseFloat(startKm || '0');
   const parsedEnd = Number.parseFloat(endKm || '0');

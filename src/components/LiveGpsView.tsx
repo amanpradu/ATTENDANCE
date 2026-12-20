@@ -26,6 +26,17 @@ export function LiveGpsView({
   );
   const selected = employees.find((e) => e.id === selectedEmpId) ?? employees[0];
 
+  if (!selected) {
+    return (
+      <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
+        <h2 className="font-headline text-headline-md text-light-on-surface">No Live GPS Pins Yet</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+          Add field employees from Admin Overview to view live territory pins, routes, and geo-fence perimeter tracking.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Fleet Map */}

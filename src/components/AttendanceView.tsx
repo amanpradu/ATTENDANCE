@@ -37,6 +37,17 @@ export function AttendanceView({
 
   const selectedEmp = employees.find((e) => e.id === empId) ?? employees[0];
 
+  if (!selectedEmp) {
+    return (
+      <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
+        <h2 className="font-headline text-headline-md text-light-on-surface">No Employees Added Yet</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+          Add an employee from Admin Overview to manage leave balances, apply for leaves, and review attendance corrections.
+        </p>
+      </div>
+    );
+  }
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return;

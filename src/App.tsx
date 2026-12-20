@@ -4,14 +4,17 @@ import {
   CheckCircle2,
   ClipboardPlus,
   Download,
+  LogOut,
   MapPinOff,
   Search,
 } from 'lucide-react';
+import { AddEmployeeModal } from './components/AddEmployeeModal';
 import { AssignTaskModal } from './components/AssignTaskModal';
 import { AttendanceView } from './components/AttendanceView';
 import { CheckInView } from './components/CheckInView';
 import { ExpensesView } from './components/ExpensesView';
 import { LiveGpsView } from './components/LiveGpsView';
+import { LoginView, type AuthUser } from './components/LoginView';
 import { OverviewView } from './components/OverviewView';
 import { PayrollView } from './components/PayrollView';
 import { PermissionsView } from './components/PermissionsView';
@@ -33,12 +36,13 @@ import type {
 } from './types/ops';
 import { downloadCsv, formatCurrency } from './utils/format';
 
-const STORAGE_KEY = 'dreamz-ops-command-v1';
+const LEGACY_STORAGE_KEY = 'dreamz-ops-command-v1';
+const STORAGE_KEY = 'dreamz-ops-command-fresh-v2';
 
 const PAGE_TITLES: Record<NavSection, { title: string; subtitle: string }> = {
   overview: {
     title: 'Operations Command',
-    subtitle: 'Dec 20, 2026 · Metro West & North Pharma Territories · Cycle Dec 1–31',
+    subtitle: 'Dec 20, 2026 · Fresh Operations Panel · Cycle Dec 1–31',
   },
   permissions: {
     title: 'Sub-Users & Access',
@@ -72,10 +76,12 @@ const PAGE_TITLES: Record<NavSection, { title: string; subtitle: string }> = {
 
 function loadInitialState(): OpsState {
   try {
+    // Clear legacy sample data automatically so the panel starts completely fresh
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_OPS_STATE;
     const parsed = JSON.parse(raw) as OpsState;
-    if (!parsed || !Array.isArray(parsed.employees) || parsed.employees.length === 0) {
+    if (!parsed || !Array.isArray(parsed.employees)) {
       return INITIAL_OPS_STATE;
     }
     return parsed;
@@ -85,12 +91,18 @@ function loadInitialState(): OpsState {
 }
 
 export default function App() {
+  // Keep auth session token strictly in React memory (never persisted to localStorage)
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
+
   const [state, setState] = useState<OpsState>(loadInitialState);
   const [activeSection, setActiveSection] = useState<NavSection>('overview');
-  const [selectedEmpId, setSelectedEmpId] = useState<string>('priya');
+  const [selectedEmpId, setSelectedEmpId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [taskModalOpen, setTaskModalOpen] = useState<boolean>(false);
+  const [addEmployeeModalOpen, setAddEmployeeModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -104,6 +116,22 @@ export default function App() {
     setToastMsg(message);
   };
 
+  const handleAuthenticated = (token: string, user: AuthUser) => {
+    setAuthToken(token);
+    setAuthUser(user);
+    setLogoutMessage(null);
+    setActiveSection('overview');
+  };
+
+  const handleLogout = () => {
+    setAuthToken(null);
+    setAuthUser(null);
+    setToastMsg(null);
+    setTaskModalOpen(false);
+    setAddEmployeeModalOpen(false);
+    setLogoutMessage('You have been securely logged out.');
+  };
+
   const pendingLeavesCount = useMemo(
     () => state.leaves.filter((l) => l.status === 'pending').length,
     [state.leaves]
@@ -114,24 +142,33 @@ export default function App() {
     [state.expenses]
   );
 
-  // Base payroll for the 42 non-displayed staff + live sum of the 6 tracked employees
-  const trackedPayrollSum = useMemo(
+  const totalPayrollAccrued = useMemo(
     () => state.employees.reduce((sum, emp) => sum + emp.netPay, 0),
     [state.employees]
   );
-  const initialTrackedSum = useMemo(
-    () => INITIAL_OPS_STATE.employees.reduce((sum, emp) => sum + emp.netPay, 0),
-    []
-  );
-  const totalPayrollAccrued = 148920 + (trackedPayrollSum - initialTrackedSum);
 
-  // On-duty count anchored to 42 / 48 from the Stitch design and shifts with live status edits
-  const onDutyTrackedCount = useMemo(
+  const onDutyCountTotal = useMemo(
     () => state.employees.filter((e) => e.status === 'on-duty' || e.status === 'late').length,
     [state.employees]
   );
-  const initialOnDutyTracked = 4; // priya, marcus, elena, liam
-  const onDutyCountTotal = Math.min(48, Math.max(0, 42 + (onDutyTrackedCount - initialOnDutyTracked)));
+
+  if (!authToken || !authUser) {
+    return (
+      <LoginView
+        onAuthenticated={handleAuthenticated}
+        initialMessage={logoutMessage}
+      />
+    );
+  }
+
+  const handleAddEmployee = (employee: Employee) => {
+    setState((prev) => ({
+      ...prev,
+      employees: [employee, ...prev.employees],
+    }));
+    setSelectedEmpId(employee.id);
+    showToast(`Added employee ${employee.name} (${employee.territory}).`);
+  };
 
   const handleSaveRateCategory = (
     empId: string,
@@ -147,7 +184,7 @@ export default function App() {
         const expenseNote =
           category === 'Office / Hub Staff'
             ? 'Office / Hub Staff · No odometer required'
-            : `Photo + Manual · $${fixedRate.toFixed(2)}/km (${conveyance})`;
+            : `Fixed Rate · $${fixedRate.toFixed(2)}/km (${conveyance})`;
         return {
           ...emp,
           category,
@@ -161,6 +198,15 @@ export default function App() {
     showToast(
       `Saved for ${empName}: ${category} · ${conveyance} at $${fixedRate.toFixed(2)}/km.`
     );
+  };
+
+  const handleOpenTaskModal = () => {
+    if (state.employees.length === 0) {
+      setAddEmployeeModalOpen(true);
+      showToast('Add an employee first before assigning a field task.');
+      return;
+    }
+    setTaskModalOpen(true);
   };
 
   const handleAssignTask = (payload: {
@@ -270,6 +316,10 @@ export default function App() {
   };
 
   const handleExportAttendance = () => {
+    if (state.employees.length === 0) {
+      showToast('No attendance records to export yet. Add employees first.');
+      return;
+    }
     downloadCsv(
       'dreamz-attendance-gps-dec-20-2026.csv',
       [
@@ -301,33 +351,47 @@ export default function App() {
   };
 
   const handleRunPayroll = () => {
+    if (state.employees.length === 0) {
+      showToast('Add employees before running payroll.');
+      return;
+    }
     const newRun = {
       id: `pr-${Date.now()}`,
       cycle: 'Dec 1–31, 2026',
       runAt: `Dec 20, 2026 · ${new Date().toTimeString().slice(0, 5)}`,
-      employeeCount: 48,
+      employeeCount: state.employees.length,
       totalAmount: Math.round(totalPayrollAccrued),
       status: 'Queued' as const,
-      initiatedBy: 'Ananya Verma',
+      initiatedBy: authUser.email,
     };
     setState((prev) => ({
       ...prev,
       payrollRuns: [newRun, ...prev.payrollRuns],
     }));
     showToast(
-      `December payroll batch queued for 48 employees (${formatCurrency(totalPayrollAccrued)}).`
+      `December payroll batch queued for ${state.employees.length} employee${state.employees.length === 1 ? '' : 's'} (${formatCurrency(totalPayrollAccrued)}).`
     );
   };
 
   const handleTriggerGpsAlert = () => {
+    const target = state.employees[0];
+    if (!target) {
+      showToast('No employees added yet. Add an employee to test GPS guardrail alerts.');
+      return;
+    }
+    const nowTime = new Date().toTimeString().slice(0, 5);
     setState((prev) => ({
       ...prev,
       gpsAlert: {
-        ...prev.gpsAlert,
         visible: true,
+        empId: target.id,
+        empName: target.name,
+        territory: target.territory,
+        time: nowTime,
+        message: `Employee disabled device GPS at ${nowTime}. Employee App is automatically locked until location is re-enabled.`,
       },
     }));
-    showToast('Live GPS Guardrail Alert: Employee app locked until GPS is re-enabled.');
+    showToast('Live GPS Guardrail Alert triggered.');
   };
 
   const handlePingGpsEmp = (emp?: Employee) => {
@@ -613,6 +677,9 @@ export default function App() {
   };
 
   const pageMeta = PAGE_TITLES[activeSection];
+  const effectiveEmpId = state.employees.some((e) => e.id === selectedEmpId)
+    ? selectedEmpId
+    : state.employees[0]?.id ?? '';
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface">
@@ -622,6 +689,9 @@ export default function App() {
         pendingLeavesCount={pendingLeavesCount}
         pendingExpensesCount={pendingExpensesCount}
         activeGpsCount={onDutyCountTotal}
+        userName={authUser.name}
+        userEmail={authUser.email}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -648,7 +718,7 @@ export default function App() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search rep or territory..."
                 aria-label="Search employee or territory"
-                className="pl-8 pr-3 py-1.5 w-52 sm:w-56 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                className="pl-8 pr-3 py-1.5 w-48 sm:w-52 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
               />
             </div>
 
@@ -663,7 +733,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setTaskModalOpen(true)}
+              onClick={handleOpenTaskModal}
               className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
             >
               <ClipboardPlus className="w-[17px] h-[17px] text-light-primary" aria-hidden="true" />
@@ -676,15 +746,24 @@ export default function App() {
               className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
             >
               <Download className="w-[17px] h-[17px] text-light-secondary" aria-hidden="true" />
-              <span>Export Attendance</span>
+              <span>Export</span>
             </button>
 
             <button
               type="button"
               onClick={handleRunPayroll}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change whitespace-nowrap shrink-0"
             >
               <span>Run Payroll</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-error-container hover:border-light-error hover:text-light-on-error-container transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogOut className="w-[16px] h-[16px]" aria-hidden="true" />
+              <span>Logout</span>
             </button>
           </div>
         </header>
@@ -696,10 +775,7 @@ export default function App() {
             role="alert"
           >
             <div className="flex items-start sm:items-center gap-2.5">
-              <AlertTriangle
-                className="w-5 h-5 text-light-error shrink-0"
-                aria-hidden="true"
-              />
+              <AlertTriangle className="w-5 h-5 text-light-error shrink-0" aria-hidden="true" />
               <div>
                 <p className="font-title text-title-md">
                   Device GPS Off Alert · {state.gpsAlert.empName} ({state.gpsAlert.territory})
@@ -754,11 +830,12 @@ export default function App() {
               leaves={state.leaves}
               pastAttendance={state.pastAttendance}
               expenses={state.expenses}
-              selectedEmpId={selectedEmpId}
+              selectedEmpId={effectiveEmpId}
               onSelectEmp={setSelectedEmpId}
               searchQuery={searchQuery}
               onSaveRateCategory={handleSaveRateCategory}
-              onOpenTaskModal={() => setTaskModalOpen(true)}
+              onOpenTaskModal={handleOpenTaskModal}
+              onOpenAddEmployeeModal={() => setAddEmployeeModalOpen(true)}
               onCycleTaskStatus={handleCycleTaskStatus}
               onReviewLeave={handleReviewLeave}
               onReviewPastAttendance={handleReviewPastAttendance}
@@ -792,7 +869,7 @@ export default function App() {
           {activeSection === 'checkin' && (
             <CheckInView
               employees={state.employees}
-              selectedEmpId={selectedEmpId}
+              selectedEmpId={effectiveEmpId}
               onSelectEmp={setSelectedEmpId}
               onToggleGps={handleToggleDeviceGps}
               onSubmitCheckIn={handleSubmitCheckIn}
@@ -803,10 +880,10 @@ export default function App() {
           {activeSection === 'gps' && (
             <LiveGpsView
               employees={state.employees}
-              selectedEmpId={selectedEmpId}
+              selectedEmpId={effectiveEmpId}
               onSelectEmp={setSelectedEmpId}
               onPingGpsPrompt={handlePingGpsEmp}
-              onOpenTaskModal={() => setTaskModalOpen(true)}
+              onOpenTaskModal={handleOpenTaskModal}
             />
           )}
 
@@ -839,10 +916,16 @@ export default function App() {
         </main>
       </div>
 
+      <AddEmployeeModal
+        open={addEmployeeModalOpen}
+        onClose={() => setAddEmployeeModalOpen(false)}
+        onAdd={handleAddEmployee}
+      />
+
       <AssignTaskModal
         open={taskModalOpen}
         employees={state.employees}
-        defaultEmpId={selectedEmpId}
+        defaultEmpId={effectiveEmpId}
         onClose={() => setTaskModalOpen(false)}
         onSubmit={handleAssignTask}
       />

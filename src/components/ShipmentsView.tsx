@@ -42,7 +42,7 @@ export function ShipmentsView({
   const [type, setType] = useState<'Pickup' | 'Delivery'>('Pickup');
   const [client, setClient] = useState('');
   const [hub, setHub] = useState('');
-  const [empId, setEmpId] = useState(employees[0]?.id ?? 'priya');
+  const [empId, setEmpId] = useState(employees[0]?.id ?? '');
   const [scheduledTime, setScheduledTime] = useState('16:00');
   const [weightKg, setWeightKg] = useState('12.5');
   const [coldChain, setColdChain] = useState(true);
@@ -57,6 +57,17 @@ export function ShipmentsView({
       `${s.orderCode} ${s.client} ${s.hub} ${s.empName} ${s.type}`.toLowerCase().includes(query);
     return matchesStatus && matchesQuery;
   });
+
+  if (employees.length === 0) {
+    return (
+      <div className="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-12 text-center">
+        <h2 className="font-headline text-headline-md text-light-on-surface">No Field Reps to Assign</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+          Add your first employee from Admin Overview to start booking and dispatching shipments.
+        </p>
+      </div>
+    );
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
