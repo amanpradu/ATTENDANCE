@@ -38,6 +38,8 @@ export interface FieldTask {
 
 export interface Employee {
   id: string;
+  email?: string;
+  credentialToken?: string;
   initials: string;
   avatarTone: 'secondary' | 'warning' | 'error' | 'neutral';
   name: string;

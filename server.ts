@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   getAdminEmail,
   getRecoveryEmail,
+  registerEmployeeCredential,
   requestPasswordResetOtp,
   resetPasswordWithOtp,
   verifyLogin,
@@ -19,7 +20,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '64kb' }));
 
 app.get('/api/auth/config', (_req, res) => {
   res.json({
@@ -39,10 +40,25 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body ?? {};
-  const result = verifyLogin(email, password);
+  const { email, password, role, credentialTokens } = req.body ?? {};
+  const result = verifyLogin(email, password, role, credentialTokens);
   if (!result.ok) {
     res.status(401).json(result);
+    return;
+  }
+  res.json(result);
+});
+
+app.post('/api/auth/register-employee', (req, res) => {
+  const session = verifySessionToken(req.headers.authorization);
+  if (!session || session.role !== 'admin') {
+    res.status(403).json({ ok: false, error: 'Admin authorization required.' });
+    return;
+  }
+  const { empId, email, name, password } = req.body ?? {};
+  const result = registerEmployeeCredential({ empId, email, name, password });
+  if (!result.ok) {
+    res.status(400).json(result);
     return;
   }
   res.json(result);

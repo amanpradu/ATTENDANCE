@@ -14,12 +14,14 @@ import { BRAND_LOGO_URL } from '../data/seed';
 
 export interface AuthUser {
   email: string;
-  role: 'admin';
+  role: 'admin' | 'employee';
   name: string;
+  empId?: string;
 }
 
 interface LoginViewProps {
   onAuthenticated: (token: string, user: AuthUser) => void;
+  employeeCredentialTokens?: string[];
   initialMode?: 'login' | 'request-otp';
   initialMessage?: string | null;
 }
@@ -28,12 +30,15 @@ type AuthMode = 'login' | 'request-otp' | 'verify-otp';
 
 export function LoginView({
   onAuthenticated,
+  employeeCredentialTokens = [],
   initialMode = 'login',
   initialMessage = null,
 }: LoginViewProps) {
+  const [roleTab, setRoleTab] = useState<'admin' | 'employee'>('admin');
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [logoFailed, setLogoFailed] = useState(false);
 
+  const [adminEmailDefault, setAdminEmailDefault] = useState('admin@dreamzservices.in');
   const [email, setEmail] = useState('admin@dreamzservices.in');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -57,12 +62,24 @@ export function LoginView({
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.recoveryEmail) setRecoveryEmail(data.recoveryEmail);
-        if (data?.adminEmail) setEmail(data.adminEmail);
+        if (data?.adminEmail) {
+          setAdminEmailDefault(data.adminEmail);
+          setEmail((prev) => (prev === 'admin@dreamzservices.in' ? data.adminEmail : prev));
+        }
       })
       .catch(() => {
         // Keep defaults if offline
       });
   }, []);
+
+  const handleSwitchRole = (nextRole: 'admin' | 'employee') => {
+    setRoleTab(nextRole);
+    setMode('login');
+    setError(null);
+    setSuccessMsg(null);
+    setPassword('');
+    setEmail(nextRole === 'admin' ? adminEmailDefault : '');
+  };
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -81,7 +98,12 @@ export function LoginView({
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          role: roleTab,
+          credentialTokens: roleTab === 'employee' ? employeeCredentialTokens : undefined,
+        }),
       });
       const data = (await res.json()) as {
         ok: boolean;
@@ -212,10 +234,12 @@ export function LoginView({
 
         <div className="flex flex-col gap-6 max-w-md">
           <h1 className="font-display text-display-lg text-light-on-surface [text-wrap:balance]">
-            Fresh operations panel, protected by Admin access.
+            One command workspace for Admin and Field Staff.
           </h1>
           <p className="font-body text-body-lg text-light-on-surface-variant">
-            Sign in with your administrator credentials to onboard employees, monitor live GPS routes, review attendance and expense claims, book shipments, and run payroll.
+            {roleTab === 'admin'
+              ? 'Sign in with your administrator credentials to onboard employees, monitor live GPS routes, review attendance and expense claims, book shipments, and run payroll.'
+              : 'Sign in with your employee login to record check-ins, log odometer readings, manage your assigned tasks, apply for leave, submit expenses, and download your payslip.'}
           </p>
 
           {/* Subtle Branded Territory Graphic */}
@@ -257,6 +281,41 @@ export function LoginView({
       {/* Right Auth Card Panel */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-7 sm:p-8 flex flex-col gap-6">
+          {mode === 'login' && (
+            <div
+              role="tablist"
+              aria-label="Sign in role"
+              className="grid grid-cols-2 p-1 rounded-sm bg-light-surface-container-low border border-light-outline-variant gap-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={roleTab === 'admin'}
+                onClick={() => handleSwitchRole('admin')}
+                className={`py-2 px-3 rounded-sm font-label text-label-md transition-colors ${
+                  roleTab === 'admin'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Admin Login
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={roleTab === 'employee'}
+                onClick={() => handleSwitchRole('employee')}
+                className={`py-2 px-3 rounded-sm font-label text-label-md transition-colors ${
+                  roleTab === 'employee'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Employee Login
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col gap-1">
             {mode !== 'login' && (
               <button
@@ -274,21 +333,27 @@ export function LoginView({
             )}
             <span className="font-label text-label-sm text-light-secondary">
               {mode === 'login'
-                ? 'Administrator Sign In'
+                ? roleTab === 'admin'
+                  ? 'Administrator Sign In'
+                  : 'Employee Self-Service Portal'
                 : mode === 'request-otp'
                   ? 'Password Recovery'
                   : 'Verify OTP & Reset'}
             </span>
             <h2 className="font-headline text-headline-lg text-light-on-surface">
               {mode === 'login'
-                ? 'Operations Command'
+                ? roleTab === 'admin'
+                  ? 'Operations Command'
+                  : 'Employee Portal'
                 : mode === 'request-otp'
                   ? 'Reset Admin Password'
                   : 'Enter 6-Digit OTP'}
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
               {mode === 'login'
-                ? 'Enter your Admin ID and password to open the workspace.'
+                ? roleTab === 'admin'
+                  ? 'Enter your Admin ID and password to open the workspace.'
+                  : 'Enter the email and password provided by your Admin to view your own records.'
                 : mode === 'request-otp'
                   ? `A one-time verification code will be sent to ${recoveryEmail}.`
                   : `Verify the 6-digit code issued for ${recoveryEmail} and choose a new password.`}
@@ -333,7 +398,9 @@ export function LoginView({
           {mode === 'login' && (
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">Admin ID (Email)</span>
+                <span className="font-label text-label-md text-light-on-surface">
+                  {roleTab === 'admin' ? 'Admin ID (Email)' : 'Employee Email'}
+                </span>
                 <div className="relative">
                   <Mail
                     className="w-4 h-4 text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -345,7 +412,9 @@ export function LoginView({
                     autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@dreamzservices.in"
+                    placeholder={
+                      roleTab === 'admin' ? 'admin@dreamzservices.in' : 'employee@dreamzservices.in'
+                    }
                     className="w-full pl-9 pr-3 py-2.5 rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
                   />
                 </div>
@@ -354,17 +423,19 @@ export function LoginView({
               <label className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-label text-label-md text-light-on-surface">Password</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('request-otp');
-                      setError(null);
-                      setSuccessMsg(null);
-                    }}
-                    className="font-label text-label-sm text-light-primary hover:underline"
-                  >
-                    Reset Password?
-                  </button>
+                  {roleTab === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('request-otp');
+                        setError(null);
+                        setSuccessMsg(null);
+                      }}
+                      className="font-label text-label-sm text-light-primary hover:underline"
+                    >
+                      Reset Password?
+                    </button>
+                  )}
                 </div>
                 <div className="relative">
                   <Lock
@@ -391,12 +462,24 @@ export function LoginView({
                 </div>
               </label>
 
+              {roleTab === 'employee' && (
+                <div className="p-3 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+                  <p className="font-body text-body-md text-light-on-surface-variant">
+                    Use the email and password provided by your Admin. Need a password reset? Please contact your Admin.
+                  </p>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
                 className="mt-1 w-full py-2.5 px-5 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
               >
-                {loading ? 'Signing in...' : 'Sign In'}
+                {loading
+                  ? 'Signing in...'
+                  : roleTab === 'admin'
+                    ? 'Sign In as Admin'
+                    : 'Sign In to Employee Portal'}
               </button>
             </form>
           )}

@@ -4,9 +4,14 @@ import type { Employee } from '../types/ops';
 interface TerritoryMapProps {
   employee: Employee;
   heightClass?: string;
+  showTeamPins?: boolean;
 }
 
-export function TerritoryMap({ employee, heightClass = 'h-52' }: TerritoryMapProps) {
+export function TerritoryMap({
+  employee,
+  heightClass = 'h-52',
+  showTeamPins = true,
+}: TerritoryMapProps) {
   const isBlocked = employee.status === 'geo-mismatch' || !employee.gpsEnabled;
   const isLeave = employee.status === 'on-leave';
   const pinColor = isBlocked ? '#BA1A1A' : isLeave ? '#96286E' : '#C2410C';
@@ -68,8 +73,12 @@ export function TerritoryMap({ employee, heightClass = 'h-52' }: TerritoryMapPro
           />
 
           {/* Secondary Team Pins */}
-          <circle cx="110" cy="62" r="5" fill="#5A4B42" stroke="#FFFFFF" strokeWidth="1.5" />
-          <circle cx="325" cy="138" r="5" fill="#5A4B42" stroke="#FFFFFF" strokeWidth="1.5" />
+          {showTeamPins && (
+            <>
+              <circle cx="110" cy="62" r="5" fill="#5A4B42" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx="325" cy="138" r="5" fill="#5A4B42" stroke="#FFFFFF" strokeWidth="1.5" />
+            </>
+          )}
 
           {/* Active Selected Employee Pin */}
           <g transform={`translate(${employee.pinX}, ${employee.pinY})`}>

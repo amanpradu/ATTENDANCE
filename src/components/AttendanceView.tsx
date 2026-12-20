@@ -28,7 +28,7 @@ export function AttendanceView({
   pastAttendance,
   onSubmitLeave,
 }: AttendanceViewProps) {
-  const [empId, setEmpId] = useState(employees[0]?.id ?? 'priya');
+  const [empId, setEmpId] = useState(employees[0]?.id ?? '');
   const [leaveType, setLeaveType] = useState<'Sick' | 'Casual' | 'Emergency'>('Casual');
   const [startDate, setStartDate] = useState('2026-12-26');
   const [endDate, setEndDate] = useState('2026-12-26');

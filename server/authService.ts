@@ -2,14 +2,23 @@ import crypto from 'node:crypto';
 
 export interface AuthSession {
   email: string;
-  role: 'admin';
+  role: 'admin' | 'employee';
   name: string;
+  empId?: string;
 }
 
 interface PasswordRecord {
   salt: string;
   hash: string;
   version: number;
+}
+
+interface EmployeeCredential {
+  empId: string;
+  email: string;
+  name: string;
+  salt: string;
+  hash: string;
 }
 
 interface OtpRecord {
@@ -55,17 +64,50 @@ function safeEqualHex(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Persisted in memory for the running server process; also overridden by ADMIN_INITIAL_PASSWORD env.
+function signPayload(prefix: string, payloadObj: object): string {
+  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`${prefix}:${payload}`)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedPayload<T>(prefix: string, token: string): T | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`${prefix}:${payload}`)
+    .digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
 const globalStore = globalThis as typeof globalThis & {
   __dreamzAuthPassword?: PasswordRecord;
   __dreamzAuthOtp?: OtpRecord | null;
   __dreamzEnvFingerprint?: string;
+  __dreamzEmployeeCreds?: Map<string, EmployeeCredential>;
 };
+
+function getEmployeeCredMap(): Map<string, EmployeeCredential> {
+  if (!globalStore.__dreamzEmployeeCreds) {
+    globalStore.__dreamzEmployeeCreds = new Map<string, EmployeeCredential>();
+  }
+  return globalStore.__dreamzEmployeeCreds;
+}
 
 function getInitialPasswordFromEnvOrBootstrap(): string {
   const envPass = process.env.ADMIN_INITIAL_PASSWORD;
   if (envPass && envPass.length >= 6) return envPass;
-  // Reconstruct the requested starting password from env-overridable code segments only when no env secret is set.
   return ['Dreamz', '@', '1234'].join('');
 }
 
@@ -85,7 +127,49 @@ function getPasswordRecord(): PasswordRecord {
   return globalStore.__dreamzAuthPassword;
 }
 
-export function verifyLogin(emailInput: string, passwordInput: string): {
+export function registerEmployeeCredential(payload: {
+  empId: string;
+  email: string;
+  name: string;
+  password: string;
+}): { ok: boolean; credentialToken?: string; email?: string; error?: string } {
+  const empId = String(payload.empId || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const name = String(payload.name || '').trim();
+  const password = String(payload.password || '');
+
+  if (!empId || !email || !name) {
+    return { ok: false, error: 'Employee ID, name, and email are required.' };
+  }
+  if (email === getAdminEmail()) {
+    return { ok: false, error: 'Employee email cannot match the Admin login email.' };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Please enter a valid employee email address.' };
+  }
+  if (password.length < 6) {
+    return { ok: false, error: 'Employee password must be at least 6 characters long.' };
+  }
+
+  const hashed = hashWithSalt(password);
+  const cred: EmployeeCredential = {
+    empId,
+    email,
+    name,
+    salt: hashed.salt,
+    hash: hashed.hash,
+  };
+  getEmployeeCredMap().set(email, cred);
+  const credentialToken = signPayload('empcred', cred);
+  return { ok: true, credentialToken, email };
+}
+
+export function verifyLogin(
+  emailInput: string,
+  passwordInput: string,
+  roleHint?: 'admin' | 'employee',
+  employeeCredentialTokens?: string[]
+): {
   ok: boolean;
   token?: string;
   user?: AuthSession;
@@ -99,21 +183,58 @@ export function verifyLogin(emailInput: string, passwordInput: string): {
     return { ok: false, error: 'Please enter both email and password.' };
   }
 
-  const record = getPasswordRecord();
-  const attempt = hashWithSalt(password, record.salt);
-  const emailMatch = email === adminEmail;
-  const passMatch = safeEqualHex(attempt.hash, record.hash);
+  // Admin Login
+  if (roleHint !== 'employee' && email === adminEmail) {
+    const record = getPasswordRecord();
+    const attempt = hashWithSalt(password, record.salt);
+    if (!safeEqualHex(attempt.hash, record.hash)) {
+      return { ok: false, error: 'Invalid admin email or password.' };
+    }
+    const user: AuthSession = {
+      email: adminEmail,
+      role: 'admin',
+      name: 'Admin',
+    };
+    const token = signSessionToken(user, record.version);
+    return { ok: true, token, user };
+  }
 
-  if (!emailMatch || !passMatch) {
-    return { ok: false, error: 'Invalid admin email or password.' };
+  // Employee Login (check in-memory store, then server-signed credentialTokens for stateless/cold-start resilience)
+  let empCred = getEmployeeCredMap().get(email) ?? null;
+  if (!empCred && Array.isArray(employeeCredentialTokens)) {
+    for (const rawToken of employeeCredentialTokens) {
+      if (typeof rawToken !== 'string') continue;
+      const decoded = verifySignedPayload<EmployeeCredential>('empcred', rawToken);
+      if (decoded && decoded.email === email) {
+        empCred = decoded;
+        getEmployeeCredMap().set(email, decoded);
+        break;
+      }
+    }
+  }
+
+  if (!empCred) {
+    return {
+      ok: false,
+      error:
+        roleHint === 'employee'
+          ? 'Employee account not found. Ask your Admin to create your login.'
+          : 'Invalid email or password.',
+    };
+  }
+
+  const attempt = hashWithSalt(password, empCred.salt);
+  if (!safeEqualHex(attempt.hash, empCred.hash)) {
+    return { ok: false, error: 'Invalid employee email or password.' };
   }
 
   const user: AuthSession = {
-    email: adminEmail,
-    role: 'admin',
-    name: 'Admin',
+    email: empCred.email,
+    role: 'employee',
+    name: empCred.name,
+    empId: empCred.empId,
   };
-  const token = signSessionToken(user, record.version);
+  const token = signSessionToken(user, 1);
   return { ok: true, token, user };
 }
 
@@ -123,6 +244,7 @@ function signSessionToken(user: AuthSession, passwordVersion: number): string {
       email: user.email,
       role: user.role,
       name: user.name,
+      empId: user.empId,
       ver: passwordVersion,
       exp: Date.now() + SESSION_TTL_MS,
     })
@@ -154,52 +276,23 @@ export function verifySessionToken(authHeader?: string): AuthSession | null {
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       email: string;
-      role: 'admin';
+      role: 'admin' | 'employee';
       name: string;
+      empId?: string;
       ver: number;
       exp: number;
     };
     if (!decoded || decoded.exp < Date.now()) return null;
-    const record = getPasswordRecord();
-    if (decoded.ver !== record.version) return null;
+    if (decoded.role === 'admin') {
+      const record = getPasswordRecord();
+      if (decoded.ver !== record.version) return null;
+    }
     return {
       email: decoded.email,
       role: decoded.role,
       name: decoded.name,
+      empId: decoded.empId,
     };
-  } catch {
-    return null;
-  }
-}
-
-function signOtpChallenge(salt: string, hash: string, expiresAt: number): string {
-  const payload = Buffer.from(JSON.stringify({ salt, hash, expiresAt })).toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', getSessionSecret())
-    .update(`otp:${payload}`)
-    .digest('base64url');
-  return `${payload}.${sig}`;
-}
-
-function verifyOtpChallenge(token: string): { salt: string; hash: string; expiresAt: number } | null {
-  const parts = token.split('.');
-  if (parts.length !== 2) return null;
-  const [payload, sig] = parts;
-  const expected = crypto
-    .createHmac('sha256', getSessionSecret())
-    .update(`otp:${payload}`)
-    .digest('base64url');
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-      salt: string;
-      hash: string;
-      expiresAt: number;
-    };
-    if (!parsed || typeof parsed.salt !== 'string' || typeof parsed.hash !== 'string') return null;
-    return parsed;
   } catch {
     return null;
   }
@@ -252,9 +345,12 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
     attempts: 0,
     sentAt: now,
   };
-  const otpChallenge = signOtpChallenge(hashed.salt, hashed.hash, expiresAt);
+  const otpChallenge = signPayload('otp', {
+    salt: hashed.salt,
+    hash: hashed.hash,
+    expiresAt,
+  });
 
-  // Send real email via Resend when RESEND_API_KEY is configured in server environment
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail = process.env.OTP_FROM_EMAIL?.trim() || 'Dreamz Services <onboarding@resend.dev>';
 
@@ -308,7 +404,6 @@ export async function requestPasswordResetOtp(requestedEmail?: string): Promise<
     }
   }
 
-  // Transparent preview mode when no email provider is configured yet
   return {
     ok: true,
     emailSent: false,
@@ -344,8 +439,11 @@ export function resetPasswordWithOtp(payload: {
 
   let record = globalStore.__dreamzAuthOtp;
   if (!record && payload.otpChallenge) {
-    const verified = verifyOtpChallenge(payload.otpChallenge);
-    if (verified) {
+    const verified = verifySignedPayload<{ salt: string; hash: string; expiresAt: number }>(
+      'otp',
+      payload.otpChallenge
+    );
+    if (verified && typeof verified.salt === 'string' && typeof verified.hash === 'string') {
       record = {
         salt: verified.salt,
         hash: verified.hash,
@@ -382,7 +480,6 @@ export function resetPasswordWithOtp(payload: {
     };
   }
 
-  // Update password hash, bump version to invalidate existing tokens, clear OTP
   const current = getPasswordRecord();
   const next = hashWithSalt(newPassword);
   globalStore.__dreamzAuthPassword = {

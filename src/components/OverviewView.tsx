@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   CalendarX2,
+  Eye,
+  EyeOff,
   Fuel,
+  IndianRupee,
+  KeyRound,
   Paperclip,
   Plus,
   Save,
   UserCheck,
   UserPlus,
-  Wallet,
 } from 'lucide-react';
 import type {
   ConveyanceType,
@@ -36,6 +39,11 @@ interface OverviewViewProps {
     conveyance: ConveyanceType,
     rate: number
   ) => void;
+  onUpdateEmployeeCredentials: (
+    empId: string,
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   onOpenTaskModal: () => void;
   onOpenAddEmployeeModal: () => void;
   onCycleTaskStatus: (empId: string, taskId: string, nextStatus: TaskStatus) => void;
@@ -109,6 +117,7 @@ export function OverviewView({
   onSelectEmp,
   searchQuery,
   onSaveRateCategory,
+  onUpdateEmployeeCredentials,
   onOpenTaskModal,
   onOpenAddEmployeeModal,
   onCycleTaskStatus,
@@ -133,15 +142,51 @@ export function OverviewView({
     selectedEmp?.conveyance ?? 'Petrol Two-Wheeler'
   );
   const [rateDraft, setRateDraft] = useState<string>(
-    selectedEmp ? selectedEmp.rate.toFixed(2) : '0.45'
+    selectedEmp ? selectedEmp.rate.toFixed(2) : '3.50'
   );
+  const [credEmailDraft, setCredEmailDraft] = useState<string>(selectedEmp?.email ?? '');
+  const [credPasswordDraft, setCredPasswordDraft] = useState<string>('');
+  const [showCredPassword, setShowCredPassword] = useState<boolean>(false);
+  const [credBusy, setCredBusy] = useState<boolean>(false);
+  const [credError, setCredError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedEmp) return;
     setCategoryDraft(selectedEmp.category);
     setConveyanceDraft(selectedEmp.conveyance);
     setRateDraft(selectedEmp.rate.toFixed(2));
-  }, [selectedEmp?.id, selectedEmp?.category, selectedEmp?.conveyance, selectedEmp?.rate]);
+    setCredEmailDraft(selectedEmp.email ?? '');
+    setCredPasswordDraft('');
+    setCredError(null);
+  }, [selectedEmp?.id, selectedEmp?.category, selectedEmp?.conveyance, selectedEmp?.rate, selectedEmp?.email]);
+
+  const handleSaveCredentials = async () => {
+    if (!selectedEmp) return;
+    setCredError(null);
+    if (!credEmailDraft.trim()) {
+      setCredError('Enter an employee login email.');
+      return;
+    }
+    if (credPasswordDraft.length < 6) {
+      setCredError('Password must be at least 6 characters.');
+      return;
+    }
+    setCredBusy(true);
+    try {
+      const res = await onUpdateEmployeeCredentials(
+        selectedEmp.id,
+        credEmailDraft.trim().toLowerCase(),
+        credPasswordDraft
+      );
+      if (!res.ok) {
+        setCredError(res.error || 'Could not update credentials.');
+        return;
+      }
+      setCredPasswordDraft('');
+    } finally {
+      setCredBusy(false);
+    }
+  };
 
   const query = searchQuery.trim().toLowerCase();
   const filteredEmployees = employees.filter((emp) => {
@@ -246,7 +291,7 @@ export function OverviewView({
             <h2 className="font-label text-label-md text-light-on-surface-variant">
               Dec Payroll Accrued
             </h2>
-            <Wallet className="w-[18px] h-[18px] text-success" aria-hidden="true" />
+            <IndianRupee className="w-[18px] h-[18px] text-success" aria-hidden="true" />
           </header>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-headline text-headline-lg text-light-on-surface tabular-nums">
@@ -788,11 +833,11 @@ export function OverviewView({
                 <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-label-sm text-light-on-surface-variant">
-                      Fixed Petrol / Conveyance Rate ($/km)
+                      Fixed Petrol / Conveyance Rate (₹/km)
                     </span>
                     <input
                       type="number"
-                      step="0.05"
+                      step="0.50"
                       min="0"
                       value={rateDraft}
                       onChange={(e) => setRateDraft(e.target.value)}
@@ -921,6 +966,79 @@ export function OverviewView({
                       {formatCurrency(selectedEmp.netPay)}
                     </span>
                   </div>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <KeyRound className="w-4 h-4 text-light-secondary" aria-hidden="true" />
+                    <h3 className="font-title text-title-md text-light-on-surface">
+                      Employee Portal Login
+                    </h3>
+                  </div>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant truncate max-w-[200px]">
+                    {selectedEmp.email || 'Not configured'}
+                  </span>
+                </div>
+
+                {credError && (
+                  <p role="alert" className="font-body text-body-md text-light-error">
+                    {credError}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      Login Email
+                    </span>
+                    <input
+                      type="email"
+                      value={credEmailDraft}
+                      onChange={(e) => setCredEmailDraft(e.target.value)}
+                      placeholder="employee@dreamzservices.in"
+                      className="px-2.5 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      New Password
+                    </span>
+                    <div className="relative">
+                      <input
+                        type={showCredPassword ? 'text' : 'password'}
+                        value={credPasswordDraft}
+                        onChange={(e) => setCredPasswordDraft(e.target.value)}
+                        placeholder="Min 6 chars"
+                        className="w-full pl-2.5 pr-8 py-1.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCredPassword((prev) => !prev)}
+                        aria-label={showCredPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface p-0.5"
+                      >
+                        {showCredPassword ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </label>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={credBusy}
+                    onClick={handleSaveCredentials}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-secondary text-light-on-secondary font-label text-label-sm hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{credBusy ? 'Saving...' : 'Set / Reset Login Password'}</span>
+                  </button>
                 </div>
               </div>
             </>

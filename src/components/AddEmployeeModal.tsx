@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { UserPlus, X } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, KeyRound, Mail, UserPlus, X } from 'lucide-react';
 import type { ConveyanceType, Employee, EmployeeCategory } from '../types/ops';
 import { getInitials } from '../utils/format';
 
 interface AddEmployeeModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (employee: Employee) => void;
+  onAdd: (employee: Employee, password: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const PIN_POSITIONS = [
@@ -20,19 +20,33 @@ const PIN_POSITIONS = [
 
 export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps) {
   const [name, setName] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [tempPassword, setTempPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [roleTitle, setRoleTitle] = useState('Field Representative');
   const [territory, setTerritory] = useState('North');
   const [category, setCategory] = useState<EmployeeCategory>('Field Staff');
   const [conveyance, setConveyance] = useState<ConveyanceType>('Petrol Two-Wheeler');
-  const [rate, setRate] = useState('0.45');
-  const [basePay, setBasePay] = useState('2500');
-  const [allowance, setAllowance] = useState('250');
+  const [rate, setRate] = useState('3.50');
+  const [basePay, setBasePay] = useState('25000');
+  const [allowance, setAllowance] = useState('3000');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (!name.trim()) return;
+    if (!loginEmail.trim()) {
+      setError('Please enter a login email for the employee portal.');
+      return;
+    }
+    if (tempPassword.length < 6) {
+      setError('Temporary password must be at least 6 characters long.');
+      return;
+    }
 
     const numericRate = Math.max(0, Number.parseFloat(rate || '0'));
     const numericBase = Math.max(0, Number.parseFloat(basePay || '0'));
@@ -40,11 +54,13 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
     const pin = PIN_POSITIONS[Math.floor(Math.random() * PIN_POSITIONS.length)];
     const netPay = Number((numericBase + numericAllowance).toFixed(2));
     const trimmedName = name.trim();
+    const trimmedEmail = loginEmail.trim().toLowerCase();
     const trimmedRole = roleTitle.trim() || 'Field Staff';
     const trimmedTerritory = territory.trim() || 'Central';
 
     const newEmployee: Employee = {
       id: `emp-${Date.now()}`,
+      email: trimmedEmail,
       initials: getInitials(trimmedName),
       avatarTone: 'secondary',
       name: trimmedName,
@@ -73,7 +89,7 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
       expenseNote:
         category === 'Office / Hub Staff'
           ? 'Office / Hub Staff · No odometer required'
-          : `Fixed Rate · $${numericRate.toFixed(2)}/km (${conveyance})`,
+          : `Fixed Rate · ₹${numericRate.toFixed(2)}/km (${conveyance})`,
       basePay: numericBase,
       overtimePay: 0,
       allowance: numericAllowance,
@@ -88,14 +104,26 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
       tasks: [],
     };
 
-    onAdd(newEmployee);
-    setName('');
-    setRoleTitle('Field Representative');
-    setTerritory('North');
-    setRate('0.45');
-    setBasePay('2500');
-    setAllowance('250');
-    onClose();
+    setSubmitting(true);
+    try {
+      const result = await onAdd(newEmployee, tempPassword);
+      if (!result.ok) {
+        setError(result.error || 'Could not register employee login credentials.');
+        return;
+      }
+      setName('');
+      setLoginEmail('');
+      setTempPassword('');
+      setRoleTitle('Field Representative');
+      setTerritory('North');
+      setRate('3.50');
+      setBasePay('25000');
+      setAllowance('3000');
+      setError(null);
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -129,6 +157,15 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {error && (
+            <div
+              role="alert"
+              className="px-3 py-2 rounded-sm bg-light-error-container border border-light-error text-light-on-error-container flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 text-light-error shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="font-body text-body-md">{error}</span>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-sm text-light-on-surface">Full Name</span>
@@ -202,10 +239,10 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-light-on-surface">Petrol/km Rate ($)</span>
+              <span className="font-label text-label-sm text-light-on-surface">Petrol/km Rate (₹)</span>
               <input
                 type="number"
-                step="0.05"
+                step="0.50"
                 min="0"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
@@ -216,10 +253,10 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-light-on-surface">Monthly Base Pay ($)</span>
+              <span className="font-label text-label-sm text-light-on-surface">Monthly Base Pay (₹)</span>
               <input
                 type="number"
-                step="10"
+                step="100"
                 min="0"
                 value={basePay}
                 onChange={(e) => setBasePay(e.target.value)}
@@ -228,16 +265,72 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-light-on-surface">Field Allowance ($)</span>
+              <span className="font-label text-label-sm text-light-on-surface">Field Allowance (₹)</span>
               <input
                 type="number"
-                step="10"
+                step="100"
                 min="0"
                 value={allowance}
                 onChange={(e) => setAllowance(e.target.value)}
                 className="px-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
               />
             </label>
+          </div>
+
+          <div className="rounded-md border border-light-outline-variant bg-light-surface-container-low p-3.5 flex flex-col gap-3">
+            <div className="flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4 text-light-secondary" aria-hidden="true" />
+              <span className="font-title text-title-md text-light-on-surface">
+                Employee Portal Login
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface">Login Email</span>
+                <div className="relative">
+                  <Mail
+                    className="w-3.5 h-3.5 text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="amit@dreamzservices.in"
+                    className="w-full pl-8 pr-3 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface">
+                  Temporary Password
+                </span>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={tempPassword}
+                    onChange={(e) => setTempPassword(e.target.value)}
+                    placeholder="Min 6 characters"
+                    className="w-full pl-3 pr-9 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface p-0.5"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </label>
+            </div>
+            <p className="font-label text-label-sm text-light-on-surface-variant">
+              Share these credentials with the employee so they can access only their own data.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-light-outline-variant">
@@ -250,10 +343,11 @@ export function AddEmployeeModal({ open, onClose, onAdd }: AddEmployeeModalProps
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-50"
             >
               <UserPlus className="w-4 h-4" aria-hidden="true" />
-              <span>Add Employee</span>
+              <span>{submitting ? 'Creating...' : 'Add Employee'}</span>
             </button>
           </div>
         </form>

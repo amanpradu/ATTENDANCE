@@ -93,7 +93,7 @@ export function CheckInView({
   const handlePastSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!pastReason.trim()) return;
-    const formattedDate = new Date(`${pastDate}T12:00:00`).toLocaleDateString('en-US', {
+    const formattedDate = new Date(`${pastDate}T12:00:00`).toLocaleDateString('en-IN', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

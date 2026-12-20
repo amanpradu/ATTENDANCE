@@ -29,10 +29,10 @@ export function ExpensesView({
   onSubmitExpense,
   onUploadReceipt,
 }: ExpensesViewProps) {
-  const [empId, setEmpId] = useState(employees[0]?.id ?? 'priya');
+  const [empId, setEmpId] = useState(employees[0]?.id ?? '');
   const [category, setCategory] = useState<ExpenseClaim['category']>('Fuel & Tolls');
   const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('42.50');
+  const [amount, setAmount] = useState('450.00');
   const [details, setDetails] = useState('');
   const [uploadedFile, setUploadedFile] = useState<string | undefined>(undefined);
 
@@ -67,7 +67,7 @@ export function ExpensesView({
       uploadedFile,
     });
     setTitle('');
-    setAmount('42.50');
+    setAmount('450.00');
     setDetails('');
     setUploadedFile(undefined);
   };
@@ -116,7 +116,7 @@ export function ExpensesView({
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                Amount ($)
+                Amount (₹)
               </span>
               <input
                 type="number"

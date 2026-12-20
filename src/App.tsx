@@ -12,6 +12,7 @@ import { AddEmployeeModal } from './components/AddEmployeeModal';
 import { AssignTaskModal } from './components/AssignTaskModal';
 import { AttendanceView } from './components/AttendanceView';
 import { CheckInView } from './components/CheckInView';
+import { EmployeePortal } from './components/EmployeePortal';
 import { ExpensesView } from './components/ExpensesView';
 import { LiveGpsView } from './components/LiveGpsView';
 import { LoginView, type AuthUser } from './components/LoginView';
@@ -153,21 +154,118 @@ export default function App() {
   );
 
   if (!authToken || !authUser) {
+    const credentialTokens = state.employees
+      .map((e) => e.credentialToken)
+      .filter((t): t is string => Boolean(t));
     return (
       <LoginView
         onAuthenticated={handleAuthenticated}
+        employeeCredentialTokens={credentialTokens}
         initialMessage={logoutMessage}
       />
     );
   }
 
-  const handleAddEmployee = (employee: Employee) => {
+  const registerEmployeeCredentials = async (payload: {
+    empId: string;
+    email: string;
+    name: string;
+    password: string;
+  }): Promise<{ ok: boolean; email?: string; credentialToken?: string; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/register-employee', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        email?: string;
+        credentialToken?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        return { ok: false, error: data.error || 'Could not save employee login credentials.' };
+      }
+      return data;
+    } catch {
+      return { ok: false, error: 'Unable to reach authentication server. Please try again.' };
+    }
+  };
+
+  const handleAddEmployee = async (
+    employee: Employee,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!employee.email) {
+      return { ok: false, error: 'Employee login email is required.' };
+    }
+    const duplicate = state.employees.some(
+      (e) => e.email && e.email.toLowerCase() === employee.email!.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, error: 'An employee with this login email already exists.' };
+    }
+    const reg = await registerEmployeeCredentials({
+      empId: employee.id,
+      email: employee.email,
+      name: employee.name,
+      password,
+    });
+    if (!reg.ok || !reg.credentialToken) {
+      return { ok: false, error: reg.error || 'Could not create employee login.' };
+    }
+    const created: Employee = {
+      ...employee,
+      email: reg.email || employee.email,
+      credentialToken: reg.credentialToken,
+    };
     setState((prev) => ({
       ...prev,
-      employees: [employee, ...prev.employees],
+      employees: [created, ...prev.employees],
     }));
-    setSelectedEmpId(employee.id);
-    showToast(`Added employee ${employee.name} (${employee.territory}).`);
+    setSelectedEmpId(created.id);
+    showToast(`Added ${created.name} (${created.territory}) with Employee Portal login.`);
+    return { ok: true };
+  };
+
+  const handleUpdateEmployeeCredentials = async (
+    empId: string,
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const target = state.employees.find((e) => e.id === empId);
+    if (!target) {
+      return { ok: false, error: 'Employee not found.' };
+    }
+    const duplicate = state.employees.some(
+      (e) => e.id !== empId && e.email && e.email.toLowerCase() === email.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, error: 'Another employee already uses this login email.' };
+    }
+    const reg = await registerEmployeeCredentials({
+      empId,
+      email,
+      name: target.name,
+      password,
+    });
+    if (!reg.ok || !reg.credentialToken) {
+      return { ok: false, error: reg.error || 'Could not update employee login.' };
+    }
+    setState((prev) => ({
+      ...prev,
+      employees: prev.employees.map((e) =>
+        e.id === empId
+          ? { ...e, email: reg.email || email, credentialToken: reg.credentialToken }
+          : e
+      ),
+    }));
+    showToast(`Updated Employee Portal login credentials for ${target.name}.`);
+    return { ok: true };
   };
 
   const handleSaveRateCategory = (
@@ -184,7 +282,7 @@ export default function App() {
         const expenseNote =
           category === 'Office / Hub Staff'
             ? 'Office / Hub Staff · No odometer required'
-            : `Fixed Rate · $${fixedRate.toFixed(2)}/km (${conveyance})`;
+            : `Fixed Rate · ₹${fixedRate.toFixed(2)}/km (${conveyance})`;
         return {
           ...emp,
           category,
@@ -196,7 +294,7 @@ export default function App() {
     }));
     const empName = state.employees.find((e) => e.id === empId)?.name ?? empId;
     showToast(
-      `Saved for ${empName}: ${category} · ${conveyance} at $${fixedRate.toFixed(2)}/km.`
+      `Saved for ${empName}: ${category} · ${conveyance} at ₹${fixedRate.toFixed(2)}/km.`
     );
   };
 
@@ -330,9 +428,9 @@ export default function App() {
         'Check-In',
         'GPS Lock',
         'Distance (km)',
-        'Rate ($/km)',
-        'Conveyance ($)',
-        'Accrued Pay ($)',
+        'Rate (₹/km)',
+        'Conveyance (₹)',
+        'Accrued Pay (₹)',
       ],
       state.employees.map((e) => [
         e.name,
@@ -567,7 +665,7 @@ export default function App() {
           expenseNote:
             emp.category === 'Office / Hub Staff'
               ? 'Office / Hub Staff · No odometer required'
-              : `${payload.photoName ? 'Photo' : 'Manual'} · $${emp.rate.toFixed(2)}/km (+${formatCurrency(allowanceAdd)})`,
+              : `${payload.photoName ? 'Photo' : 'Manual'} · ₹${emp.rate.toFixed(2)}/km (+${formatCurrency(allowanceAdd)})`,
         };
       }),
     }));
@@ -613,7 +711,7 @@ export default function App() {
     const emp = state.employees.find((e) => e.id === payload.empId);
     if (!emp) return;
     const fmt = (iso: string) =>
-      new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
+      new Date(`${iso}T12:00:00`).toLocaleDateString('en-IN', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -675,6 +773,34 @@ export default function App() {
     }));
     showToast(`Expense claim (${formatCurrency(payload.amount)}) submitted for ${emp.name}.`);
   };
+
+  // Strictly render the Employee Portal for employee sessions
+  if (authUser.role === 'employee') {
+    const matchedEmployee =
+      state.employees.find((e) => e.id === authUser.empId) ??
+      state.employees.find((e) => e.email?.toLowerCase() === authUser.email.toLowerCase()) ??
+      null;
+    const empId = matchedEmployee?.id;
+    return (
+      <EmployeePortal
+        employee={matchedEmployee}
+        userEmail={authUser.email}
+        userName={authUser.name}
+        leaves={empId ? state.leaves.filter((l) => l.empId === empId) : []}
+        pastAttendance={empId ? state.pastAttendance.filter((p) => p.empId === empId) : []}
+        expenses={empId ? state.expenses.filter((ex) => ex.empId === empId) : []}
+        shipments={empId ? state.shipments.filter((sh) => sh.empId === empId) : []}
+        onToggleGps={handleToggleDeviceGps}
+        onSubmitCheckIn={handleSubmitCheckIn}
+        onSubmitPastAttendance={handleSubmitPastAttendance}
+        onSubmitLeave={handleSubmitLeave}
+        onSubmitExpense={handleSubmitExpense}
+        onUploadExpenseReceipt={handleUploadExpenseReceipt}
+        onCycleTaskStatus={handleCycleTaskStatus}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   const pageMeta = PAGE_TITLES[activeSection];
   const effectiveEmpId = state.employees.some((e) => e.id === selectedEmpId)
@@ -834,6 +960,7 @@ export default function App() {
               onSelectEmp={setSelectedEmpId}
               searchQuery={searchQuery}
               onSaveRateCategory={handleSaveRateCategory}
+              onUpdateEmployeeCredentials={handleUpdateEmployeeCredentials}
               onOpenTaskModal={handleOpenTaskModal}
               onOpenAddEmployeeModal={() => setAddEmployeeModalOpen(true)}
               onCycleTaskStatus={handleCycleTaskStatus}

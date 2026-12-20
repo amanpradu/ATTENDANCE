@@ -2,7 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { verifyLogin } from '../../server/authService.js';
 
 type ApiReq = IncomingMessage & {
-  body?: { email?: string; password?: string };
+  body?: {
+    email?: string;
+    password?: string;
+    role?: 'admin' | 'employee';
+    credentialTokens?: string[];
+  };
   method?: string;
 };
 type ApiRes = ServerResponse & {
@@ -15,8 +20,8 @@ export default function handler(req: ApiReq, res: ApiRes) {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
-  const { email, password } = req.body ?? {};
-  const result = verifyLogin(email ?? '', password ?? '');
+  const { email, password, role, credentialTokens } = req.body ?? {};
+  const result = verifyLogin(email ?? '', password ?? '', role, credentialTokens);
   if (!result.ok) {
     res.status(401).json(result);
     return;
