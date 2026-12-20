@@ -432,14 +432,18 @@ export default function App() {
         notifications?: OnboardingNotifications;
         error?: string;
       };
-      if (res.status === 401 || data.code === 'SESSION_EXPIRED') {
+      if (
+        res.status === 401 ||
+        data.code === 'SESSION_EXPIRED' ||
+        (res.status === 403 && /admin authorization required/i.test(data.error || ''))
+      ) {
         setAuthToken(null);
         setAuthUser(null);
         setOnboardingAlert(null);
         setAddEmployeeModalOpen(false);
         setTaskModalOpen(false);
-        setLogoutMessage('Your session expired. Please sign in again as Admin.');
-        return { ok: false, error: data.error || 'Your session expired. Please sign in again.' };
+        setLogoutMessage('Your Admin session expired. Please sign in again as Admin.');
+        return { ok: false, error: 'Your Admin session expired. Please sign in again as Admin.' };
       }
       if (!res.ok || !data.ok) {
         return { ok: false, error: data.error || 'Could not save employee login credentials.' };

@@ -30,7 +30,9 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
-  const session = verifySessionToken(req.headers.authorization);
+  const authHeader =
+    req.headers.authorization || (req.headers as Record<string, string | undefined>).Authorization;
+  const session = verifySessionToken(authHeader);
   if (!session) {
     res.status(401).json({
       ok: false,
@@ -40,7 +42,11 @@ export default async function handler(req: ApiReq, res: ApiRes) {
     return;
   }
   if (session.role !== 'admin') {
-    res.status(403).json({ ok: false, error: 'Admin authorization required.' });
+    res.status(403).json({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Admin authorization required. Please sign in on the Admin Login tab.',
+    });
     return;
   }
   const {

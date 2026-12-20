@@ -51,7 +51,9 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.post('/api/auth/register-employee', async (req, res) => {
-  const session = verifySessionToken(req.headers.authorization);
+  const authHeader =
+    req.headers.authorization || (req.headers as Record<string, string | undefined>).Authorization;
+  const session = verifySessionToken(authHeader);
   if (!session) {
     res.status(401).json({
       ok: false,
@@ -61,7 +63,11 @@ app.post('/api/auth/register-employee', async (req, res) => {
     return;
   }
   if (session.role !== 'admin') {
-    res.status(403).json({ ok: false, error: 'Admin authorization required.' });
+    res.status(403).json({
+      ok: false,
+      code: 'FORBIDDEN',
+      error: 'Admin authorization required. Please sign in on the Admin Login tab.',
+    });
     return;
   }
   const {

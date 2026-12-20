@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 export interface AuthSession {
   email: string;
@@ -40,11 +43,45 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 function getSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim();
   if (envSecret) return envSecret;
+
   const g = globalThis as typeof globalThis & { __dreamzSessionSecret?: string };
-  if (!g.__dreamzSessionSecret) {
-    g.__dreamzSessionSecret = crypto.randomBytes(32).toString('hex');
+  if (g.__dreamzSessionSecret) return g.__dreamzSessionSecret;
+
+  // When SESSION_SECRET is unset, derive a stable key from private server-side env vars
+  // so dev-server restarts and separate Vercel serverless functions agree on valid tokens.
+  const privateMaterial = [
+    process.env.RESEND_API_KEY?.trim() || '',
+    process.env.ADMIN_INITIAL_PASSWORD?.trim() || '',
+    process.env.GEMINI_API_KEY?.trim() || '',
+  ].join('|');
+
+  if (privateMaterial.replace(/\|/g, '').length >= 8) {
+    const context = `${getAdminEmail()}|${getRecoveryEmail()}|${privateMaterial}`;
+    g.__dreamzSessionSecret = crypto
+      .createHmac('sha256', 'dreamz-ops-session-kdf-v1')
+      .update(context)
+      .digest('hex');
+    return g.__dreamzSessionSecret;
   }
-  return g.__dreamzSessionSecret;
+
+  // Local fallback with no env secrets: persist a random secret in tmpdir (0600)
+  const secretFile = path.join(os.tmpdir(), '.dreamz-ops-session-secret');
+  try {
+    if (fs.existsSync(secretFile)) {
+      const existing = fs.readFileSync(secretFile, 'utf8').trim();
+      if (existing.length >= 32) {
+        g.__dreamzSessionSecret = existing;
+        return existing;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(secretFile, generated, { mode: 0o600 });
+    g.__dreamzSessionSecret = generated;
+    return generated;
+  } catch {
+    g.__dreamzSessionSecret = crypto.randomBytes(32).toString('hex');
+    return g.__dreamzSessionSecret;
+  }
 }
 
 export function getAdminEmail(): string {
@@ -430,8 +467,8 @@ function signSessionToken(user: AuthSession, passwordVersion: number): string {
 }
 
 export function verifySessionToken(authHeader?: string): AuthSession | null {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
+  if (!authHeader || !/^Bearer\s+/i.test(authHeader)) return null;
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payload, signature] = parts;
